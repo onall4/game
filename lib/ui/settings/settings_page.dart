@@ -113,16 +113,12 @@ class SettingsPage extends StatelessWidget {
                             style: AppText.subtitle,
                           ),
                         ),
-                        TagChip(
-                          label: '待同步 ${services.outbox.length}',
-                          color: AppColors.creamDeep,
-                        ),
                       ],
                     ),
                     const SizedBox(height: 8),
                     const Text(
                       '目前所有数据都保存在本机。上线云端账号后，'
-                      '本地纪录会自动同步，换手机也不会丢。',
+                      '本地纪录会自动同步。',
                       style: AppText.body,
                     ),
                     const SizedBox(height: 14),
