@@ -108,10 +108,12 @@ class _TwentyFourGameViewState extends State<TwentyFourGameView>
       return;
     }
     final haptics = AppScope.of(context).haptics;
+    final sound = AppScope.of(context).sound;
     final first = _selected, op = _op;
     if (first == null || op == null || first == i) {
       // 选牌 / 换一张 / 再点一次取消
       haptics.tap();
+      sound.play(Sfx.tap);
       setState(() {
         _selected = first == i ? null : i;
         _op = null;
@@ -123,10 +125,12 @@ class _TwentyFourGameViewState extends State<TwentyFourGameView>
         return;
       case CombineResult.divideByZero:
         haptics.error();
+        sound.play(Sfx.error);
         setState(() => _op = null);
         return;
       case CombineResult.combined:
         haptics.tap();
+        sound.play(Sfx.pop);
         // 结果自动选中，方便接着算
         setState(() {
           _selected = i;
@@ -134,6 +138,7 @@ class _TwentyFourGameViewState extends State<TwentyFourGameView>
         });
       case CombineResult.wrong:
         haptics.error();
+        sound.play(Sfx.error);
         setState(() {
           _clearSelection();
           _shake++;
@@ -149,6 +154,8 @@ class _TwentyFourGameViewState extends State<TwentyFourGameView>
         });
       case CombineResult.solved:
         haptics.success();
+        // 最后一题由外壳播放通关音效
+        if (!_game.completed) sound.play(Sfx.clear);
         setState(() {
           _clearSelection();
           _answer = null;
@@ -166,15 +173,18 @@ class _TwentyFourGameViewState extends State<TwentyFourGameView>
     final haptics = AppScope.of(context).haptics;
     if (_selected == null) {
       haptics.error(); // 先选一张牌
+      AppScope.of(context).sound.play(Sfx.error);
       return;
     }
     haptics.tap();
+    AppScope.of(context).sound.play(Sfx.tick);
     setState(() => _op = _op == op ? null : op);
   }
 
   void _undo() {
     if (_solvedSlot != null || !_game.undo()) return;
     AppScope.of(context).haptics.tap();
+    AppScope.of(context).sound.play(Sfx.soft);
     setState(_clearSelection);
     _save();
   }
@@ -182,6 +192,7 @@ class _TwentyFourGameViewState extends State<TwentyFourGameView>
   void _reset() {
     if (_solvedSlot != null || !_game.reset()) return;
     AppScope.of(context).haptics.tap();
+    AppScope.of(context).sound.play(Sfx.soft);
     setState(_clearSelection);
     _save();
   }
@@ -202,6 +213,7 @@ class _TwentyFourGameViewState extends State<TwentyFourGameView>
       }
       if (ok != true || !mounted) return;
     }
+    AppScope.of(context).sound.play(Sfx.hint);
     setState(() => _answer = _game.revealAnswer());
     _save();
   }

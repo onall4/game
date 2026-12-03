@@ -101,17 +101,25 @@ class _OneStrokeGameViewState extends State<OneStrokeGameView> {
     final result = _puzzle.moveTo(i);
     if (result == StrokeMove.ignored) return false;
     AppScope.of(context).haptics.tap();
+    final sound = AppScope.of(context).sound;
+    // 每前进一格往上走一个音，画出来像一段旋律；退回时是下滑音
+    result == StrokeMove.extended
+        ? sound.note(_puzzle.path.length - 2)
+        : sound.play(Sfx.soft);
     return true;
   }
 
   void _toggleHintMode() {
     if (_puzzle.completed) return;
     final haptics = AppScope.of(context).haptics;
+    final sound = AppScope.of(context).sound;
     if (!_picking && _puzzle.hintsLeft <= 0) {
       haptics.error();
+      sound.play(Sfx.error);
       return;
     }
     haptics.tap();
+    sound.play(Sfx.tap);
     setState(() => _picking = !_picking);
   }
 
@@ -119,9 +127,11 @@ class _OneStrokeGameViewState extends State<OneStrokeGameView> {
     final haptics = AppScope.of(context).haptics;
     if (!_puzzle.applyHint(i)) {
       haptics.error(); // 障碍或已经提示过的格子
+      AppScope.of(context).sound.play(Sfx.error);
       return;
     }
     haptics.success();
+    AppScope.of(context).sound.play(Sfx.hint);
     setState(() => _picking = false);
     _save();
   }
@@ -135,6 +145,7 @@ class _OneStrokeGameViewState extends State<OneStrokeGameView> {
     // 从路径中间开始拖：先截到那里，接着往下画
     if (_puzzle.truncateTo(i)) {
       AppScope.of(context).haptics.tap();
+      AppScope.of(context).sound.play(Sfx.soft);
     } else if (!_step(i)) {
       return;
     }
@@ -178,6 +189,7 @@ class _OneStrokeGameViewState extends State<OneStrokeGameView> {
     }
     if (_puzzle.truncateTo(i)) {
       AppScope.of(context).haptics.tap();
+      AppScope.of(context).sound.play(Sfx.soft);
     } else if (!_step(i)) {
       return;
     }

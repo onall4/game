@@ -178,6 +178,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     if (mode.id == _mode.id) return;
     final services = AppScope.of(context);
     services.haptics.tap();
+    services.sound.play(Sfx.tap);
     services.settings.setLastMode(widget.game.id, mode.id);
     setState(() {
       _mode = mode;
@@ -241,6 +242,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       services.sync.sync();
     }
     services.haptics.success();
+    services.sound.play(outcome.isNewBest ? Sfx.record : Sfx.win);
 
     // 把结算数据写进这一局的存档：退出再进来仍是完成画面，奖杯可查看成绩
     if (handle.active) {
@@ -281,6 +283,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   /// 种子面板：复制本局种子，或输入种子开始新的一局。
   Future<void> _showSeedSheet() async {
     AppScope.of(context).haptics.tap();
+    AppScope.of(context).sound.play(Sfx.tap);
     final seed = await _withModalPause(
       () => showModalBottomSheet<GameSeed>(
         context: context,
@@ -296,6 +299,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
 
   Future<void> _showRules() async {
     AppScope.of(context).haptics.tap();
+    AppScope.of(context).sound.play(Sfx.tap);
     await _withModalPause(
       () => showModalBottomSheet<void>(
         context: context,
@@ -308,6 +312,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
 
   Future<void> _onTapRestart() async {
     AppScope.of(context).haptics.tap();
+    AppScope.of(context).sound.play(Sfx.tap);
     if (_result != null) {
       _restart();
       return;
@@ -659,6 +664,7 @@ class _SeedSheetState extends State<_SeedSheet> {
   void _copy(GameSeed seed) {
     Clipboard.setData(ClipboardData(text: seed.code));
     AppScope.of(context).haptics.tap();
+    AppScope.of(context).sound.play(Sfx.pop);
     setState(() => _copied = true);
   }
 
@@ -673,6 +679,7 @@ class _SeedSheetState extends State<_SeedSheet> {
     };
     if (error != null) {
       AppScope.of(context).haptics.error();
+      AppScope.of(context).sound.play(Sfx.error);
       setState(() => _error = error);
       return;
     }

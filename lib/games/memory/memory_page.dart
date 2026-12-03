@@ -114,16 +114,22 @@ class _MemoryGameViewState extends State<MemoryGameView> {
     if (!_game.completed) _clock.start();
     setState(() {});
 
+    final sound = AppScope.of(context).sound;
     switch (outcome) {
       case FlipOutcome.first:
         haptics.tap();
+        sound.play(Sfx.flip);
       case FlipOutcome.match:
         haptics.light();
+        // 连击越多音越高
+        sound.note(min(_game.combo + 1, SoundEffects.noteCount - 1));
       case FlipOutcome.mismatch:
         haptics.tap();
+        sound.play(Sfx.flip);
         Future<void>.delayed(const Duration(milliseconds: 750), () {
           if (!mounted) return;
           setState(_game.hideMismatch);
+          sound.play(Sfx.soft);
         });
       case FlipOutcome.ignored:
         break;

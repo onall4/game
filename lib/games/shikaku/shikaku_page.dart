@@ -119,11 +119,14 @@ class _ShikakuGameViewState extends State<ShikakuGameView> {
   void _toggleHintMode() {
     if (_puzzle.solved) return;
     final haptics = AppScope.of(context).haptics;
+    final sound = AppScope.of(context).sound;
     if (!_picking && _puzzle.hintsLeft <= 0) {
       haptics.error();
+      sound.play(Sfx.error);
       return;
     }
     haptics.tap();
+    sound.play(Sfx.tap);
     setState(() => _picking = !_picking);
   }
 
@@ -131,9 +134,11 @@ class _ShikakuGameViewState extends State<ShikakuGameView> {
     final haptics = AppScope.of(context).haptics;
     if (!_puzzle.applyHint(r * _puzzle.size + c)) {
       haptics.error();
+      AppScope.of(context).sound.play(Sfx.error);
       return;
     }
     haptics.success();
+    AppScope.of(context).sound.play(Sfx.hint);
     setState(() => _picking = false);
     _afterChange();
   }
@@ -166,6 +171,7 @@ class _ShikakuGameViewState extends State<ShikakuGameView> {
     }
     if (_dragStart == null || rc == _dragCurrent) return;
     AppScope.of(context).haptics.tap();
+    AppScope.of(context).sound.play(Sfx.tap);
     setState(() => _dragCurrent = rc);
   }
 
@@ -177,10 +183,12 @@ class _ShikakuGameViewState extends State<ShikakuGameView> {
       _draggedFromExisting = false;
       if (!dragged && _puzzle.removeAt(existing.$1, existing.$2)) {
         haptics.tap();
+        AppScope.of(context).sound.play(Sfx.soft);
         setState(() {});
         _save();
       } else if (dragged) {
         haptics.error();
+        AppScope.of(context).sound.play(Sfx.error);
       }
       return;
     }
@@ -199,9 +207,14 @@ class _ShikakuGameViewState extends State<ShikakuGameView> {
     setState(() {});
     if (!placed) {
       haptics.error();
+      AppScope.of(context).sound.play(Sfx.error);
       return;
     }
-    _puzzle.isRectValid(rect) ? haptics.light() : haptics.tap();
+    final valid = _puzzle.isRectValid(rect);
+    valid ? haptics.light() : haptics.tap();
+    // 框对了“叮”一声；通关时由外壳播放通关音效
+    AppScope.of(context).sound
+        .play(valid && !_puzzle.solved ? Sfx.ding : Sfx.pop);
     _afterChange();
   }
 
@@ -224,6 +237,7 @@ class _ShikakuGameViewState extends State<ShikakuGameView> {
     }
     if (_puzzle.removeAt(rc.$1, rc.$2)) {
       AppScope.of(context).haptics.tap();
+      AppScope.of(context).sound.play(Sfx.soft);
       setState(() {});
       _save();
     }

@@ -78,21 +78,26 @@ class _LightsOutGameViewState extends State<LightsOutGameView> {
     final haptics = AppScope.of(context).haptics;
     setState(() => _game.toggle(i));
     _game.solved ? haptics.success() : haptics.tap();
+    if (!_game.solved) AppScope.of(context).sound.play(Sfx.pop);
     _afterChange();
   }
 
   void _useHint() {
     if (_game.solved) return;
     final haptics = AppScope.of(context).haptics;
+    final sound = AppScope.of(context).sound;
     if (_game.activeHint != null) {
       haptics.tap();
+      sound.play(Sfx.tap);
       return;
     }
     if (_game.applyHint() == null) {
       haptics.error();
+      sound.play(Sfx.error);
       return;
     }
     haptics.light();
+    sound.play(Sfx.hint);
     setState(() {});
     _save();
   }

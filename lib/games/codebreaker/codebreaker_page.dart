@@ -174,6 +174,7 @@ class _CodeBreakerGameViewState extends State<CodeBreakerGameView>
     if (_game.won) return;
     if (!_config.allowRepeat && _usedElsewhere.contains(digit)) return;
     AppScope.of(context).haptics.tap();
+    AppScope.of(context).sound.play(Sfx.tick);
     setState(() {
       _slots[_cursor] = digit;
       final n = _slots.length;
@@ -192,6 +193,7 @@ class _CodeBreakerGameViewState extends State<CodeBreakerGameView>
   void _selectSlot(int i) {
     if (_game.won || i == _cursor) return;
     AppScope.of(context).haptics.tap();
+    AppScope.of(context).sound.play(Sfx.tap);
     setState(() => _cursor = i);
     _save();
   }
@@ -199,6 +201,7 @@ class _CodeBreakerGameViewState extends State<CodeBreakerGameView>
   void _toggleExclude(int digit) {
     if (_game.won) return;
     AppScope.of(context).haptics.light();
+    AppScope.of(context).sound.play(Sfx.soft);
     setState(() {
       if (!_excluded.remove(digit)) _excluded.add(digit);
     });
@@ -220,6 +223,7 @@ class _CodeBreakerGameViewState extends State<CodeBreakerGameView>
       if (target < 0) return;
     }
     AppScope.of(context).haptics.tap();
+    AppScope.of(context).sound.play(Sfx.soft);
     setState(() {
       _slots[target] = null;
       _cursor = target;
@@ -233,6 +237,7 @@ class _CodeBreakerGameViewState extends State<CodeBreakerGameView>
     if (!_filled) {
       // 还有空位：抖一下，并把光标移到第一个空位
       haptics.error();
+      AppScope.of(context).sound.play(Sfx.error);
       _shake.forward(from: 0);
       setState(() => _cursor = _firstEmpty() ?? _cursor);
       return;
@@ -240,6 +245,7 @@ class _CodeBreakerGameViewState extends State<CodeBreakerGameView>
     final guess = [for (final d in _slots) d!];
     if (_game.validate(guess) != null) {
       haptics.error();
+      AppScope.of(context).sound.play(Sfx.error);
       _shake.forward(from: 0);
       return;
     }
@@ -250,6 +256,11 @@ class _CodeBreakerGameViewState extends State<CodeBreakerGameView>
       _justAddedIndex = _game.history.length - 1;
     });
     row.feedback.exact > 0 ? haptics.light() : haptics.tap();
+    // 有数字位置对了“叮”一声；猜中时由外壳播放通关音效
+    if (!_game.won) {
+      AppScope.of(context).sound
+          .play(row.feedback.exact > 0 ? Sfx.ding : Sfx.pop);
+    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {

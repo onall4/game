@@ -18,6 +18,8 @@ Future<void> main() async {
   final services = await AppServices.create();
   // 启动时尝试同步一次（离线模式下为空操作）
   services.sync.sync();
+  // 后台加载音效，不拖慢启动
+  services.sound.preload();
 
   runApp(ShiquApp(services: services));
 }

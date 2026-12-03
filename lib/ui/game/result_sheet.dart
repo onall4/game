@@ -61,6 +61,7 @@ class _ResultSheetState extends State<_ResultSheet> {
   void _copySeed(GameSeed seed) {
     Clipboard.setData(ClipboardData(text: seed.code));
     AppScope.of(context).haptics.tap();
+    AppScope.of(context).sound.play(Sfx.pop);
     setState(() => _copied = true);
   }
 

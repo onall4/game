@@ -99,9 +99,12 @@ class _SchulteGameViewState extends State<SchulteGameView> {
         return;
       case SchulteTap.wrong:
         haptics.error();
+        AppScope.of(context).sound.play(Sfx.error);
         _flash(i, correct: false);
       case SchulteTap.correct:
         haptics.light();
+        // 每点对一个往上走一个音
+        AppScope.of(context).sound.note(_game.foundCount - 1);
         _flash(i, correct: true);
     }
     if (_game.completed) _clock.stop();

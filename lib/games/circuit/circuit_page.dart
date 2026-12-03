@@ -84,17 +84,22 @@ class _CircuitGameState extends State<CircuitGame> {
   void _onTap(int i) {
     if (_puzzle.solved) return;
     final haptics = AppScope.of(context).haptics;
+    final sound = AppScope.of(context).sound;
     if (_picking) {
       _useHint(i);
       return;
     }
     if (_puzzle.isHinted(i)) {
       haptics.error();
+      sound.play(Sfx.error);
       return;
     }
     final before = _puzzle.poweredCount;
     setState(() => _puzzle.rotate(i));
-    _puzzle.poweredCount > before ? haptics.light() : haptics.tap();
+    final lit = _puzzle.poweredCount > before;
+    lit ? haptics.light() : haptics.tap();
+    // 接通了新的格子“叮”一声；通关时由外壳播放通关音效
+    sound.play(lit && !_puzzle.solved ? Sfx.ding : Sfx.tick);
     _afterChange();
   }
 
@@ -102,11 +107,14 @@ class _CircuitGameState extends State<CircuitGame> {
   void _toggleHintMode() {
     if (_puzzle.solved) return;
     final haptics = AppScope.of(context).haptics;
+    final sound = AppScope.of(context).sound;
     if (!_picking && _puzzle.hintsLeft <= 0) {
       haptics.error();
+      sound.play(Sfx.error);
       return;
     }
     haptics.tap();
+    sound.play(Sfx.tap);
     setState(() => _picking = !_picking);
   }
 
@@ -114,6 +122,7 @@ class _CircuitGameState extends State<CircuitGame> {
     final haptics = AppScope.of(context).haptics;
     if (_puzzle.isHinted(i)) {
       haptics.error();
+      AppScope.of(context).sound.play(Sfx.error);
       return;
     }
     setState(() {
@@ -121,6 +130,7 @@ class _CircuitGameState extends State<CircuitGame> {
       _picking = false;
     });
     haptics.success();
+    AppScope.of(context).sound.play(Sfx.hint);
     _afterChange();
   }
 

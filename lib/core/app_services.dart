@@ -7,9 +7,13 @@ import 'data/repositories/progress_repository.dart';
 import 'data/repositories/settings_repository.dart';
 import 'data/sync/result_outbox.dart';
 import 'data/sync/sync_service.dart';
+import 'sound/audio_sound_player.dart';
+import 'sound/sound_effects.dart';
 import 'storage/key_value_store.dart';
 import 'storage/shared_prefs_store.dart';
 import 'storage/storage_migrator.dart';
+
+export 'sound/sound_effects.dart' show Sfx, SoundEffects;
 
 /// 应用级依赖容器：所有页面通过 [AppScope.of] 拿到这里的服务。
 class AppServices {
@@ -21,17 +25,23 @@ class AppServices {
     required this.progress,
     required this.outbox,
     required this.sync,
-  }) : haptics = Haptics(settings);
+    SoundPlayer soundPlayer = const SilentSoundPlayer(),
+  }) : haptics = Haptics(settings),
+       sound = SoundEffects(settings, soundPlayer);
 
-  /// 生产环境：本地 shared_preferences + 离线同步。
+  /// 生产环境：本地 shared_preferences + 离线同步 + 真实音效。
   ///
   /// 接入服务器时，把下面的 [OfflineSyncService] 换成 [RemoteSyncService]。
   static Future<AppServices> create() async {
     final store = await SharedPrefsStore.open();
-    return fromStore(store);
+    return fromStore(store, soundPlayer: AudioSoundPlayer());
   }
 
-  static Future<AppServices> fromStore(KeyValueStore store) async {
+  /// [soundPlayer] 默认静音（测试用）；正式运行由 [create] 传入真实播放器。
+  static Future<AppServices> fromStore(
+    KeyValueStore store, {
+    SoundPlayer soundPlayer = const SilentSoundPlayer(),
+  }) async {
     await StorageMigrator(store).run();
     final outbox = ResultOutbox(store);
     final player = LocalPlayerRepository(store);
@@ -46,6 +56,7 @@ class AppServices {
       progress: progress,
       outbox: outbox,
       sync: const OfflineSyncService(),
+      soundPlayer: soundPlayer,
     );
   }
 
@@ -59,6 +70,7 @@ class AppServices {
   final ResultOutbox outbox;
   final SyncService sync;
   final Haptics haptics;
+  final SoundEffects sound;
 
   /// 清空全部游戏记录与对局存档（保留玩家 ID 与设置）。
   Future<void> resetProgress() async {

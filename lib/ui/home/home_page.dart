@@ -20,6 +20,7 @@ class _HomePageState extends State<HomePage> {
 
   void _open(GameDefinition game) {
     AppScope.of(context).haptics.tap();
+    AppScope.of(context).sound.play(Sfx.tap);
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => GamePage(game: game)));
   }
@@ -63,6 +64,7 @@ class _HomePageState extends State<HomePage> {
                       selected: _filter,
                       onSelect: (c) {
                         services.haptics.tap();
+                        services.sound.play(Sfx.tap);
                         setState(() => _filter = c);
                       },
                     ),

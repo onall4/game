@@ -43,14 +43,25 @@ class SettingsPage extends StatelessWidget {
                   horizontal: 16,
                   vertical: 6,
                 ),
-                child: Row(
+                child: Column(
                   children: [
-                    const Icon(Icons.vibration_rounded, color: AppColors.ink),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Text('触感反馈', style: AppText.subtitle),
+                    _SwitchRow(
+                      icon: Icons.volume_up_rounded,
+                      label: '音效',
+                      value: services.settings.sound,
+                      onChanged: (on) async {
+                        await services.settings.setSound(on);
+                        if (on) services.sound.play(Sfx.pop);
+                      },
                     ),
-                    Switch(
+                    const Divider(
+                      height: 1,
+                      color: AppColors.creamDeep,
+                      thickness: 1.5,
+                    ),
+                    _SwitchRow(
+                      icon: Icons.vibration_rounded,
+                      label: '触感反馈',
                       value: services.settings.haptics,
                       onChanged: services.settings.setHaptics,
                     ),
@@ -182,6 +193,32 @@ class SettingsPage extends StatelessWidget {
       ),
     );
     if (ok == true) await services.resetProgress();
+  }
+}
+
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, color: AppColors.ink),
+        const SizedBox(width: 12),
+        Expanded(child: Text(label, style: AppText.subtitle)),
+        Switch(value: value, onChanged: onChanged),
+      ],
+    );
   }
 }
 

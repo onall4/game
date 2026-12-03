@@ -168,11 +168,14 @@ class _QueensGameViewState extends State<QueensGameView>
   void _toggleHintMode() {
     if (_puzzle.solved) return;
     final haptics = AppScope.of(context).haptics;
+    final sound = AppScope.of(context).sound;
     if (!_picking && _puzzle.hintsLeft <= 0) {
       haptics.error();
+      sound.play(Sfx.error);
       return;
     }
     haptics.tap();
+    sound.play(Sfx.tap);
     setState(() => _picking = !_picking);
   }
 
@@ -182,10 +185,12 @@ class _QueensGameViewState extends State<QueensGameView>
     _mutate(() => applied = _puzzle.applyHint(i));
     if (!applied) {
       haptics.error();
+      AppScope.of(context).sound.play(Sfx.error);
       return;
     }
     _anim.flashes[i] = _anim.now; // 揭晓的格子闪一下
     haptics.success();
+    AppScope.of(context).sound.play(Sfx.hint);
     setState(() => _picking = false);
     _afterChange();
   }
@@ -198,9 +203,11 @@ class _QueensGameViewState extends State<QueensGameView>
       return;
     }
     final haptics = AppScope.of(context).haptics;
+    final sound = AppScope.of(context).sound;
     if (_puzzle.isHinted(i)) {
       _clearDoubleTap();
       haptics.error();
+      sound.play(Sfx.error);
       return;
     }
 
@@ -208,9 +215,9 @@ class _QueensGameViewState extends State<QueensGameView>
       _clearDoubleTap();
       final beforeConflicts = _puzzle.conflicts.length;
       _mutate(() => _puzzle.placeCrown(i));
-      _puzzle.conflicts.length > beforeConflicts
-          ? haptics.error()
-          : haptics.light();
+      final conflict = _puzzle.conflicts.length > beforeConflicts;
+      conflict ? haptics.error() : haptics.light();
+      sound.play(conflict ? Sfx.error : Sfx.pop);
       _afterChange();
       return;
     }
@@ -220,6 +227,7 @@ class _QueensGameViewState extends State<QueensGameView>
       _clearDoubleTap();
       _mutate(() => _puzzle.toggleCross(i));
       haptics.tap();
+      sound.play(Sfx.soft);
       _afterChange();
       return;
     }
@@ -230,6 +238,7 @@ class _QueensGameViewState extends State<QueensGameView>
     _doubleTapTimer = Timer(_doubleTapWindow, () => _lastTapCell = null);
     _mutate(() => _puzzle.toggleCross(i));
     haptics.tap();
+    sound.play(_puzzle.markAt(i) == QueenMark.cross ? Sfx.tick : Sfx.soft);
     _save();
   }
 
@@ -264,7 +273,10 @@ class _QueensGameViewState extends State<QueensGameView>
         if (_puzzle.setCross(i, cross: _sweepCross)) changed = true;
       }
     });
-    if (changed) AppScope.of(context).haptics.tap();
+    if (changed) {
+      AppScope.of(context).haptics.tap();
+      AppScope.of(context).sound.play(_sweepCross ? Sfx.tick : Sfx.soft);
+    }
   }
 
   void _onPanEnd() {

@@ -15,7 +15,7 @@
 | 数方 | 计算 | 按数字面积把棋盘分割成互不重叠的矩形（唯一解） | 用时 |
 | 电灯 | 休闲 | 点击格子翻转自身与十字相邻格，点亮全部电灯 | 步数 |
 
-每款游戏有 5–7 个难度，支持规则说明、计时、最佳纪录、新纪录提示与触感反馈。
+每款游戏有 5–7 个难度，支持规则说明、计时、最佳纪录、新纪录提示、音效与触感反馈（音效和触感都可在设置里关闭）。
 
 每局都有一个种子（如 `#1K7Q2XM`，显示在左上角）：同一游戏、同一难度下，种子相同开局就相同，
 可以把种子发给朋友比成绩。点种子可复制或输入种子；输入种子开始的对局不计入纪录。
@@ -49,7 +49,8 @@ python -m http.server 8600 --bind 127.0.0.1 --directory build/web
 lib/
 ├── main.dart / app.dart          启动、主题、依赖注入（AppScope）
 ├── core/
-│   ├── app_services.dart         依赖容器：存储、仓库、同步、触感
+│   ├── app_services.dart         依赖容器：存储、仓库、同步、触感、音效
+│   ├── sound/                    音效列表（Sfx）、开关控制与 audioplayers 播放
 │   ├── storage/                  KeyValueStore 抽象 + shared_preferences 实现 + 数据迁移
 │   └── data/
 │       ├── models/               PlayerProfile / GameResult / GameRecord / ScoreKind
@@ -63,13 +64,16 @@ lib/
 │   └── circuit/ codebreaker/ memory/ schulte/ onestroke/ twentyfour/
 │                                 每个游戏：*_logic.dart（纯逻辑）+ *_page.dart（界面）
 └── ui/                           首页、游戏外壳、结算页、设置页、主题与通用组件
+assets/sounds/                    音效文件（由 tool/gen_sounds.dart 合成）
+tool/gen_sounds.dart              合成全部音效：dart run tool/gen_sounds.dart
 ```
 
 ## 新增一个小游戏
 
 1. 在 `lib/games/<name>/` 下编写纯 Dart 逻辑（便于测试）和界面组件；
    界面在一局结束时调用 `session.onFinish(GameFinish(...))`；
-   开新局时用 `session.createRandom()` 生成开局（洗牌用 `shuffleWith`），种子才能复现同一局。
+   开新局时用 `session.createRandom()` 生成开局（洗牌用 `shuffleWith`），种子才能复现同一局；
+   操作时用 `AppScope.of(context).sound.play(Sfx.xxx)` 播放音效（通关音效由外壳统一播放）。
 2. 在 `lib/games/game_registry.dart` 中追加一个 `GameDefinition`（id、标题、分类、配色、模式、规则、封面）。
 
 外壳会自动处理：难度切换、规则弹窗、重开、种子、成绩记录、结算页和首页统计。
