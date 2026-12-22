@@ -8,7 +8,9 @@ import '../../core/data/repositories/progress_repository.dart';
 import '../../games/game_definition.dart';
 import '../../games/seed.dart';
 import '../theme/app_theme.dart';
-import '../widgets/chunky.dart';
+import '../widgets/app_icon.dart';
+import '../widgets/overlays.dart';
+import '../widgets/paper.dart';
 import 'result_sheet.dart';
 
 /// 所有小游戏共用的外壳：顶栏、难度切换、规则说明、重开与结算。
@@ -285,10 +287,8 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     AppScope.of(context).haptics.tap();
     AppScope.of(context).sound.play(Sfx.tap);
     final seed = await _withModalPause(
-      () => showModalBottomSheet<GameSeed>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
+      () => showPaperSheet<GameSeed>(
+        context,
         builder: (context) =>
             _SeedSheet(game: widget.game, current: _handle.seed),
       ),
@@ -301,10 +301,8 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     AppScope.of(context).haptics.tap();
     AppScope.of(context).sound.play(Sfx.tap);
     await _withModalPause(
-      () => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
+      () => showPaperSheet<void>(
+        context,
         builder: (context) => _RulesSheet(game: widget.game),
       ),
     );
@@ -318,12 +316,14 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       return;
     }
     final ok = await _withModalPause(
-      () => showDialog<bool>(
-        context: context,
-        builder: (context) => _RestartDialog(color: widget.game.color),
+      () => showConfirm(
+        context,
+        title: '重新开始？',
+        message: '放弃当前这一局，换一局新的？',
+        confirmLabel: '重新开始',
       ),
     );
-    if (ok == true && mounted) _restart();
+    if (ok && mounted) _restart();
   }
 
   @override
@@ -334,15 +334,15 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
               child: Row(
                 children: [
-                  ChunkyIconButton(
-                    icon: Icons.arrow_back_rounded,
+                  PlainIconButton(
+                    icon: AppIcons.back,
                     tooltip: '返回',
                     onTap: () => Navigator.of(context).pop(),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 6),
                   // 左上角：第一行种子，第二行难度说明；点这里打开种子面板
                   Expanded(
                     child: Semantics(
@@ -362,9 +362,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                                 child: Text(
                                   '#${seed.code}',
                                   maxLines: 1,
-                                  style: AppText.subtitle.copyWith(
-                                    fontWeight: FontWeight.w900,
-                                  ),
+                                  style: AppText.number.copyWith(fontSize: 15),
                                 ),
                               ),
                             // 说明较长时换行显示，不截断
@@ -379,45 +377,44 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                       ),
                     ),
                   ),
-                  if (_result != null) ...[
-                    _PopIn(
-                      child: ChunkyIconButton(
-                        icon: Icons.emoji_events_rounded,
+                  const SizedBox(width: 10),
+                  if (_result != null)
+                    _FadeIn(
+                      child: PlainIconButton(
+                        icon: AppIcons.trophy,
                         tooltip: '查看成绩',
-                        color: AppColors.lemon,
+                        color: AppColors.seal,
                         onTap: _showResult,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                  ],
-                  ChunkyIconButton(
-                    icon: Icons.question_mark_rounded,
+                  PlainIconButton(
+                    icon: AppIcons.question,
                     tooltip: '玩法',
                     onTap: _showRules,
                   ),
-                  const SizedBox(width: 10),
-                  ChunkyIconButton(
-                    icon: Icons.refresh_rounded,
+                  PlainIconButton(
+                    icon: AppIcons.refresh,
                     tooltip: '重新开始',
-                    color: game.color,
                     onTap: _onTapRestart,
                   ),
                 ],
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: _ModeSelector(
                 modes: game.modes,
                 selected: _mode,
-                color: game.color,
                 onSelect: _selectMode,
               ),
             ),
             Expanded(
               child: KeyedSubtree(
                 key: ValueKey('${_mode.id}#$_round'),
-                child: game.builder(context, _buildSession()),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: game.builder(context, _buildSession()),
+                ),
               ),
             ),
           ],
@@ -427,9 +424,9 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   }
 }
 
-/// 出现时弹一下，吸引注意。
-class _PopIn extends StatelessWidget {
-  const _PopIn({required this.child});
+/// 出现时淡入。
+class _FadeIn extends StatelessWidget {
+  const _FadeIn({required this.child});
 
   final Widget child;
 
@@ -437,15 +434,14 @@ class _PopIn extends StatelessWidget {
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 500),
-      curve: Curves.elasticOut,
-      builder: (context, t, child) => Transform.scale(scale: t, child: child),
+      duration: const Duration(milliseconds: 300),
+      builder: (context, t, child) => Opacity(opacity: t, child: child),
       child: child,
     );
   }
 }
 
-/// 难度选择条。
+/// 难度页签。
 ///
 /// 难度不多时（≤4）平分一行；更多时可左右滑动，每屏露出约 4 个半，
 /// 提示右边还有更多；当前难度会自动滚动到可见位置。
@@ -453,13 +449,11 @@ class _ModeSelector extends StatefulWidget {
   const _ModeSelector({
     required this.modes,
     required this.selected,
-    required this.color,
     required this.onSelect,
   });
 
   final List<GameMode> modes;
   final GameMode selected;
-  final Color color;
   final ValueChanged<GameMode> onSelect;
 
   @override
@@ -498,50 +492,30 @@ class _ModeSelectorState extends State<_ModeSelector> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.creamDeep,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.ink, width: AppDims.border),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14 - AppDims.border),
-        child: PeekRow(
-          padding: const EdgeInsets.all(4),
-          children: [for (final m in widget.modes) _chip(m)],
-        ),
-      ),
+    return Column(
+      children: [
+        PeekRow(children: [for (final m in widget.modes) _tab(m)]),
+        const Rule(),
+      ],
     );
   }
 
-  Widget _chip(GameMode m) {
+  Widget _tab(GameMode m) {
     final selected = m.id == widget.selected.id;
-    return GestureDetector(
+    return Semantics(
       key: _keyFor(m.id),
-      behavior: HitTestBehavior.opaque,
-      onTap: () => widget.onSelect(m),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-        decoration: BoxDecoration(
-          color: selected ? widget.color : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: selected ? AppColors.ink : Colors.transparent,
-            width: 2,
-          ),
-        ),
-        alignment: Alignment.center,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            m.label,
-            maxLines: 1,
-            style: AppText.subtitle.copyWith(
-              fontSize: 14,
-              color: selected ? AppColors.ink : AppColors.inkSoft,
-            ),
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => widget.onSelect(m),
+        child: Container(
+          height: 39,
+          padding: const EdgeInsets.symmetric(horizontal: 5),
+          alignment: Alignment.center,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: TabLabel(label: m.label, active: selected),
           ),
         ),
       ),
@@ -549,92 +523,67 @@ class _ModeSelectorState extends State<_ModeSelector> {
   }
 }
 
+/// 面板标题：分类签 + 游戏名。
+class _SheetTitle extends StatelessWidget {
+  const _SheetTitle({required this.tag, required this.title});
+
+  final String tag;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      TagChip(label: tag),
+      const SizedBox(width: 10),
+      Text(title, style: AppText.title),
+    ],
+  );
+}
+
 class _RulesSheet extends StatelessWidget {
   const _RulesSheet({required this.game});
 
   final GameDefinition game;
 
-  /// 所有游戏共有的一条：种子。
-  static const _seedRule =
-      '点左上角的 # 种子可以复制；输入朋友的种子并选同一难度，'
-      '就能玩到同一局（指定种子的对局不计入纪录）。';
-
   @override
   Widget build(BuildContext context) {
-    final rules = [...game.rules, _seedRule];
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        child: ChunkyBox(
-          color: AppColors.cream,
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  TagChip(label: '玩法', color: game.color),
-                  const SizedBox(width: 10),
-                  Text(game.title, style: AppText.title),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final (i, rule) in rules.indexed)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                width: 22,
-                                height: 22,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: AppColors.ink,
-                                  borderRadius: BorderRadius.circular(7),
-                                ),
-                                child: Text(
-                                  '${i + 1}',
-                                  style: const TextStyle(
-                                    color: AppColors.cream,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  rule,
-                                  style: AppText.body.copyWith(
-                                    color: AppColors.ink,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SheetTitle(tag: '玩法', title: game.title),
+        const SizedBox(height: 14),
+        for (final (i, rule) in game.rules.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 22,
+                  child: Text(
+                    '${i + 1}',
+                    textAlign: TextAlign.center,
+                    style: AppText.serif.copyWith(
+                      fontSize: 15,
+                      height: 1.4,
+                      color: AppColors.seal,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              ChunkyButton(
-                label: '明白了',
-                color: game.color,
-                expand: true,
-                onTap: () => Navigator.of(context).pop(),
-              ),
-            ],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    rule,
+                    style: AppText.body.copyWith(color: AppColors.ink),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        const SizedBox(height: 6),
+        AppButton(label: '明白了', onTap: () => Navigator.of(context).pop()),
+      ],
     );
   }
 }
@@ -673,7 +622,7 @@ class _SeedSheetState extends State<_SeedSheet> {
     final current = widget.game.seedVersion;
     final error = switch (seed) {
       null => '种子格式不对',
-      GameSeed(:final version) when version > current => '这个种子来自更新的版本，请先更新 app',
+      GameSeed(:final version) when version > current => '这个种子来自更新的版本，请先更新',
       GameSeed(:final version) when version < current => '这个种子来自旧版本，已不再支持',
       _ => null,
     };
@@ -688,147 +637,52 @@ class _SeedSheetState extends State<_SeedSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final game = widget.game;
     final current = widget.current;
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.ink, width: 2),
-    );
-    return Padding(
-      // 键盘弹出时整体上移
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: ChunkyBox(
-            color: AppColors.cream,
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    TagChip(label: '种子', color: game.color),
-                    const SizedBox(width: 10),
-                    Text(game.title, style: AppText.title),
-                  ],
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SheetTitle(tag: '种子', title: widget.game.title),
+        if (current != null) ...[
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(child: Text('#${current.code}', style: AppText.number)),
+              SizedBox(
+                width: 104,
+                child: AppButton(
+                  label: _copied ? '已复制' : '复制',
+                  icon: _copied ? AppIcons.check : AppIcons.copy,
+                  kind: ButtonKind.secondary,
+                  onTap: () => _copy(current),
                 ),
-                if (current != null) ...[
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text('#${current.code}', style: AppText.number),
-                      ),
-                      ChunkyButton(
-                        label: _copied ? '已复制' : '复制',
-                        icon: _copied
-                            ? Icons.check_rounded
-                            : Icons.copy_rounded,
-                        color: AppColors.paper,
-                        onTap: () => _copy(current),
-                      ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _controller,
-                  maxLength: 12,
-                  textCapitalization: TextCapitalization.characters,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  style: AppText.subtitle,
-                  decoration: InputDecoration(
-                    hintText: '输入种子',
-                    filled: true,
-                    fillColor: AppColors.paper,
-                    counterText: '',
-                    errorText: _error,
-                    border: border,
-                    enabledBorder: border,
-                    focusedBorder: border.copyWith(
-                      borderSide: const BorderSide(
-                        color: AppColors.ink,
-                        width: 2.5,
-                      ),
-                    ),
-                  ),
-                  onChanged: (_) {
-                    if (_error != null) setState(() => _error = null);
-                  },
-                  onSubmitted: (_) => _start(),
-                ),
-                const SizedBox(height: 14),
-                ChunkyButton(
-                  label: '用这个种子开始',
-                  color: game.color,
-                  expand: true,
-                  onTap: _start,
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  '指定种子的对局不计入纪录',
-                  style: AppText.caption,
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
+        ],
+        const SizedBox(height: 16),
+        TextField(
+          controller: _controller,
+          maxLength: 12,
+          textCapitalization: TextCapitalization.characters,
+          autocorrect: false,
+          enableSuggestions: false,
+          style: AppText.subtitle,
+          decoration: paperInputDecoration(hintText: '输入种子', errorText: _error),
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
+          onSubmitted: (_) => _start(),
         ),
-      ),
-    );
-  }
-}
-
-class _RestartDialog extends StatelessWidget {
-  const _RestartDialog({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      child: ChunkyBox(
-        color: AppColors.cream,
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('重新开始？', style: AppText.title),
-            const SizedBox(height: 8),
-            const Text(
-              '放弃当前这一局，换一局新的？',
-              style: AppText.body,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: ChunkyButton(
-                    label: '取消',
-                    color: AppColors.paper,
-                    expand: true,
-                    onTap: () => Navigator.of(context).pop(false),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ChunkyButton(
-                    label: '重新开始',
-                    color: color,
-                    expand: true,
-                    onTap: () => Navigator.of(context).pop(true),
-                  ),
-                ),
-              ],
-            ),
-          ],
+        const SizedBox(height: 14),
+        AppButton(label: '用这个种子开始', onTap: _start),
+        const SizedBox(height: 14),
+        const Text(
+          '把种子发给朋友，选同一难度，就是同一局。指定种子的对局不计入纪录。',
+          style: AppText.caption,
+          textAlign: TextAlign.center,
         ),
-      ),
+      ],
     );
   }
 }

@@ -6,20 +6,13 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_services.dart';
 import '../../ui/theme/app_theme.dart';
-import '../../ui/widgets/chunky.dart';
+import '../../ui/widgets/paper.dart';
+import '../../ui/widgets/seal.dart';
 import '../game_clock.dart';
 import '../game_definition.dart';
 import 'shikaku_logic.dart';
 
-const _rectColors = <Color>[
-  Color(0xFFA6F0D0),
-  Color(0xFFFFE680),
-  Color(0xFFA8DCFF),
-  Color(0xFFD5C4FF),
-  Color(0xFFFFC2D9),
-  Color(0xFFFFC7A6),
-  Color(0xFFCCF09D),
-];
+final _rectColors = AppColors.tints.sublist(0, 7);
 
 class ShikakuGameView extends StatefulWidget {
   const ShikakuGameView({super.key, required this.session});
@@ -266,10 +259,10 @@ class _ShikakuGameViewState extends State<ShikakuGameView> {
   }
 
   String get _status {
-    if (_puzzle.solved) return '分割完成！';
+    if (_puzzle.solved) return '切分完成';
     if (_picking) return '点任意一格，画出并锁定覆盖它的正确矩形';
     if (_preview case final p? when p.area > 1) {
-      if (_puzzle.hasOverlap(p)) return '与已有矩形重叠，请先点击已有矩形清除';
+      if (_puzzle.hasOverlap(p)) return '和已有矩形重叠了，先点它清除';
       return '正在框选：${p.width}×${p.height} = ${p.area} 格';
     }
     return '空白处拖动框出矩形，点击已有矩形可清除';
@@ -278,98 +271,75 @@ class _ShikakuGameViewState extends State<ShikakuGameView> {
   @override
   Widget build(BuildContext context) {
     final p = _puzzle;
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          StatBar(
-            children: [
-              GameClockPill(clock: _clock),
-              StatPill(
-                icon: Icons.grid_view_rounded,
-                label: '矩形',
-                value: '${p.validRectCount}/${p.clueCount}',
-                color: p.solved ? AppColors.mint : AppColors.paper,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: Center(
-              child: LayoutBuilder(
-                builder: (context, c) {
-                  const pad = 8.0;
-                  final side = min(c.maxWidth, c.maxHeight);
-                  final inner = side - pad * 2;
-                  final cell = inner / p.size;
-                  return RepaintBoundary(
-                    child: Container(
-                      width: side,
-                      height: side,
-                      padding: const EdgeInsets.all(pad - AppDims.border),
-                      decoration: chunkyDecoration(
-                        color: AppColors.paper,
-                        radius: 20,
-                      ),
-                      child: GestureDetector(
-                        key: const ValueKey('shikaku-board'),
-                        behavior: HitTestBehavior.opaque,
-                        dragStartBehavior: DragStartBehavior.down,
-                        onPanStart: (d) => _onPanStart(d, cell),
-                        onPanUpdate: (d) => _onPanUpdate(d, cell),
-                        onPanEnd: (_) => _onPanEnd(),
-                        onPanCancel: _onPanCancel,
-                        onTapUp: (d) => _onTapUp(d, cell),
-                        child: CustomPaint(
-                          size: Size.square(inner),
-                          painter: _ShikakuPainter(
-                            size: p.size,
-                            clues: p.clues,
-                            rects: p.rects,
-                            validFlags: [
-                              for (final r in p.rects) p.isRectValid(r),
-                            ],
-                            hintedFlags: [
-                              for (final r in p.rects) p.isHinted(r),
-                            ],
-                            preview: _preview,
-                            previewBlocked:
-                                _preview != null &&
-                                _puzzle.hasOverlap(_preview!),
-                            picking: _picking,
-                          ),
+    return Column(
+      children: [
+        StatBar(
+          children: [
+            GameClockPill(clock: _clock),
+            StatPill(
+              label: '矩形',
+              value: '${p.validRectCount}/${p.clueCount}',
+              accent: p.solved,
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Expanded(
+          child: Center(
+            child: LayoutBuilder(
+              builder: (context, c) {
+                const pad = 8.0;
+                final side = min(c.maxWidth, c.maxHeight);
+                final inner = side - pad * 2;
+                final cell = inner / p.size;
+                return RepaintBoundary(
+                  child: Container(
+                    width: side,
+                    height: side,
+                    padding: const EdgeInsets.all(pad - AppDims.border),
+                    decoration: paperDecoration(),
+                    child: GestureDetector(
+                      key: const ValueKey('shikaku-board'),
+                      behavior: HitTestBehavior.opaque,
+                      dragStartBehavior: DragStartBehavior.down,
+                      onPanStart: (d) => _onPanStart(d, cell),
+                      onPanUpdate: (d) => _onPanUpdate(d, cell),
+                      onPanEnd: (_) => _onPanEnd(),
+                      onPanCancel: _onPanCancel,
+                      onTapUp: (d) => _onTapUp(d, cell),
+                      child: CustomPaint(
+                        size: Size.square(inner),
+                        painter: _ShikakuPainter(
+                          size: p.size,
+                          clues: p.clues,
+                          rects: p.rects,
+                          validFlags: [
+                            for (final r in p.rects) p.isRectValid(r),
+                          ],
+                          hintedFlags: [for (final r in p.rects) p.isHinted(r)],
+                          preview: _preview,
+                          previewBlocked:
+                              _preview != null && _puzzle.hasOverlap(_preview!),
+                          picking: _picking,
                         ),
                       ),
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              HintButton(
-                left: p.hintsLeft,
-                picking: _picking,
-                enabled: !p.solved && (_picking || p.hintsLeft > 0),
-                onTap: _toggleHintMode,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  _status,
-                  style: AppText.caption.copyWith(
-                    color: _picking || (_preview != null && _preview!.area > 1)
-                        ? AppColors.ink
-                        : AppColors.inkSoft,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 12),
+        HintRow(
+          left: p.hintsLeft,
+          picking: _picking,
+          enabled: !p.solved && (_picking || p.hintsLeft > 0),
+          onTap: _toggleHintMode,
+          status: _status,
+          strong: _preview != null && _preview!.area > 1,
+        ),
+      ],
     );
   }
 }
@@ -426,14 +396,14 @@ class _ShikakuPainter extends CustomPainter {
           r.width * cell - 4,
           r.height * cell - 4,
         ),
-        Radius.circular(max(5, cell * 0.16)),
+        Radius.circular(max(3, cell * 0.1)),
       );
       canvas.drawRRect(box, Paint()..color = baseColor);
       canvas.drawRRect(
         box,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = valid ? 2.2 : 1.8
+          ..strokeWidth = AppDims.border
           ..color = valid ? AppColors.ink : AppColors.coral,
       );
       if (hinted) {
@@ -454,7 +424,7 @@ class _ShikakuPainter extends CustomPainter {
           p.width * cell - 3,
           p.height * cell - 3,
         ),
-        Radius.circular(max(5, cell * 0.16)),
+        Radius.circular(max(3, cell * 0.1)),
       );
       canvas.drawRRect(
         box,
@@ -466,7 +436,7 @@ class _ShikakuPainter extends CustomPainter {
         box,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.5
+          ..strokeWidth = 2
           ..color = previewBlocked ? AppColors.coral : AppColors.ink,
       );
     }
@@ -476,7 +446,7 @@ class _ShikakuPainter extends CustomPainter {
       final pickPaint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.6
-        ..color = AppColors.sky;
+        ..color = AppColors.seal;
       for (var i = 0; i < size * size; i++) {
         final r = i ~/ size, c = i % size;
         canvas.drawRect(
@@ -492,19 +462,11 @@ class _ShikakuPainter extends CustomPainter {
       final v = clues[i];
       if (v <= 0) continue;
       final r = i ~/ size, c = i % size;
-      final tp = TextPainter(
-        text: TextSpan(
-          text: '$v',
-          style: AppText.number.copyWith(fontSize: fontSize),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(
+      paintCentered(
         canvas,
-        Offset(
-          (c + 0.5) * cell - tp.width / 2,
-          (r + 0.5) * cell - tp.height / 2,
-        ),
+        '$v',
+        Offset((c + 0.5) * cell, (r + 0.5) * cell),
+        AppText.number.copyWith(fontSize: fontSize),
       );
     }
   }

@@ -4,21 +4,19 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/data/models/score_kind.dart';
-import '../ui/theme/app_theme.dart';
 import 'game_clock.dart';
 import 'seed.dart';
 
 enum GameCategory {
-  puzzle('益智', AppColors.mint),
-  decode('解密', AppColors.lavender),
-  casual('休闲', AppColors.pink),
-  focus('专注', AppColors.sky),
-  math('计算', AppColors.coral);
+  puzzle('益智'),
+  decode('解密'),
+  casual('休闲'),
+  focus('专注'),
+  math('计算');
 
-  const GameCategory(this.label, this.color);
+  const GameCategory(this.label);
 
   final String label;
-  final Color color;
 }
 
 /// 游戏的一个模式/难度。
@@ -136,7 +134,6 @@ class GameDefinition {
     required this.title,
     required this.tagline,
     required this.category,
-    required this.color,
     required this.scoreKind,
     required this.modes,
     required this.rules,
@@ -150,7 +147,6 @@ class GameDefinition {
   final String title;
   final String tagline;
   final GameCategory category;
-  final Color color;
   final ScoreKind scoreKind;
   final List<GameMode> modes;
   final List<String> rules;

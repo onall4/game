@@ -1,27 +1,56 @@
 import 'package:flutter/material.dart';
 
-/// 设计令牌：奶油底 + 墨线描边 + 实色偏移阴影的“软萌新粗野”风格。
+/// 设计令牌：「谜题小册」——纸、墨，和一枚朱红印章（与微信小游戏版一致）。
+///
+/// 朱红 [seal] 是唯一的强调色，只留给「当前」「完成」「新纪录」这类需要一眼看到的东西。
 abstract final class AppColors {
-  static const cream = Color(0xFFFFF4E4);
-  static const creamDeep = Color(0xFFF7E6CC);
-  static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF221D33);
-  static const inkSoft = Color(0xFF6E6680);
-  static const inkFaint = Color(0xFFB9B1C4);
+  /// 页面底色（纸）
+  static const cream = Color(0xFFF3EEE4);
 
-  static const mint = Color(0xFF7FDDB8);
-  static const lemon = Color(0xFFFFD84D);
-  static const coral = Color(0xFFFF8E72);
-  static const lavender = Color(0xFFB9A3FF);
-  static const sky = Color(0xFF7CCBFF);
-  static const pink = Color(0xFFFFA6C9);
+  /// 凹下去的纸：空位、槽、未选中
+  static const creamDeep = Color(0xFFE7DFCF);
 
-  /// 电路板主题深色
-  static const board = Color(0xFF2B2541);
-  static const boardCell = Color(0xFF362F50);
+  /// 浮起来的纸：可点的面
+  static const paper = Color(0xFFFBF8F2);
+  static const ink = Color(0xFF1F1C19);
+  static const inkSoft = Color(0xFF6B645B);
+  static const inkFaint = Color(0xFFB4AB9D);
+
+  /// 分隔线
+  static const rule = Color(0xFFD6CDBC);
+  static const seal = Color(0xFFC23B22);
+
+  // 棋盘功能色：降了饱和度的印刷油墨，只在棋盘里区分状态，不给按钮或页面上色
+  static const mint = Color(0xFF8DBFA3);
+  static const lemon = Color(0xFFE5B53A);
+  static const coral = Color(0xFFD9734E);
+  static const sky = Color(0xFF7FA9C9);
+
+  /// 深色棋盘
+  static const board = Color(0xFF28241F);
+  static const boardCell = Color(0xFF38332C);
+
+  /// 深色棋盘上的未激活描边与图形
+  static const boardEdge = Color(0xFF524A40);
+  static const boardMute = Color(0xFF7D7366);
+
+  /// 色区底色：皇冠的色区、数方的矩形共用；彼此要分得清，又不抢棋子的戏。
+  static const tints = [
+    Color(0xFFF1DC9C),
+    Color(0xFFBFD8C4),
+    Color(0xFFBCD2E3),
+    Color(0xFFD3CBE3),
+    Color(0xFFEBC6CC),
+    Color(0xFFEDC1A9),
+    Color(0xFFD2DDA9),
+    Color(0xFFB9D9D6),
+    Color(0xFFEED2A8),
+    Color(0xFFDCC5DE),
+  ];
 }
 
 abstract final class AppMeta {
+  static const name = '拾趣谜盒';
   static const version = String.fromEnvironment(
     'FLUTTER_BUILD_NAME',
     defaultValue: '0.1.0',
@@ -29,18 +58,19 @@ abstract final class AppMeta {
 }
 
 abstract final class AppDims {
-  static const border = 2.5;
-  static const radius = 18.0;
-  static const radiusSm = 12.0;
-  static const shadow = 4.0;
+  static const border = 1.5;
+  static const radius = 10.0;
+  static const radiusSm = 8.0;
+  static const radiusSheet = 14.0;
 }
 
 abstract final class AppTheme {
   static ThemeData light() {
     const scheme = ColorScheme.light(
       primary: AppColors.ink,
-      onPrimary: AppColors.cream,
-      secondary: AppColors.coral,
+      onPrimary: AppColors.paper,
+      secondary: AppColors.seal,
+      error: AppColors.seal,
       surface: AppColors.cream,
       onSurface: AppColors.ink,
     );
@@ -56,58 +86,43 @@ abstract final class AppTheme {
         bodyColor: AppColors.ink,
         displayColor: AppColors.ink,
       ),
-      switchTheme: SwitchThemeData(
-        trackOutlineColor: const WidgetStatePropertyAll(AppColors.ink),
-        thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected)
-              ? AppColors.paper
-              : AppColors.ink,
-        ),
-        trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected)
-              ? AppColors.mint
-              : AppColors.paper,
-        ),
-      ),
     );
   }
 }
 
-/// 常用文字样式
+/// 常用文字样式。标题用宋体，正文与标签用常规体；粗体只给标题和数字。
 abstract final class AppText {
   static const _tabular = [FontFeature.tabularFigures()];
 
-  static const display = TextStyle(
-    fontSize: 30,
-    fontWeight: FontWeight.w900,
+  /// 宋体的基础样式。字库是子集，只含界面里用到的字（见 tool/subset_font.py）。
+  static const serif = TextStyle(
+    fontFamily: 'ShiquSerif',
+    fontWeight: FontWeight.w700,
     color: AppColors.ink,
-    height: 1.1,
-    letterSpacing: -0.5,
+    height: 1.2,
+    leadingDistribution: TextLeadingDistribution.even,
   );
-  static const title = TextStyle(
-    fontSize: 20,
-    fontWeight: FontWeight.w900,
-    color: AppColors.ink,
-  );
+  static final display = serif.copyWith(fontSize: 28);
+  static final title = serif.copyWith(fontSize: 20);
   static const subtitle = TextStyle(
     fontSize: 15,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w400,
     color: AppColors.ink,
   );
   static const body = TextStyle(
     fontSize: 14,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w400,
     color: AppColors.inkSoft,
-    height: 1.45,
+    height: 1.5,
   );
   static const caption = TextStyle(
     fontSize: 12,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w400,
     color: AppColors.inkSoft,
   );
   static const number = TextStyle(
     fontSize: 22,
-    fontWeight: FontWeight.w900,
+    fontWeight: FontWeight.w700,
     color: AppColors.ink,
     fontFeatures: _tabular,
   );

@@ -1,9 +1,9 @@
 {
-    "name": "拾趣 · 小游戏合集",
-    "short_name": "拾趣",
+    "name": "拾趣谜盒 · 小游戏合集",
+    "short_name": "拾趣谜盒",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#FFF4E4",
+    "background_color": "#F3EEE4",
     "theme_color": "#221D33",
     "description": "益智、解密、休闲小游戏合集",
     "orientation": "portrait-primary",

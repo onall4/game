@@ -1,36 +1,35 @@
 import 'dart:math';
-import 'dart:ui' show PointMode;
 
 import 'package:flutter/material.dart';
 
 import '../../core/app_services.dart';
 import '../../core/data/models/score_kind.dart';
 import '../../ui/theme/app_theme.dart';
-import '../../ui/widgets/chunky.dart';
+import '../../ui/widgets/paper.dart';
 import '../game_clock.dart';
 import '../game_definition.dart';
 import 'memory_logic.dart';
 
-/// 卡面图案：图标 + 底色。数量必须 >= [MemoryGame.symbolPool]。
-const _faces = <(IconData, Color)>[
-  (Icons.favorite_rounded, Color(0xFFFF8E9E)),
-  (Icons.star_rounded, Color(0xFFFFD84D)),
-  (Icons.bolt_rounded, Color(0xFFFFB766)),
-  (Icons.pets_rounded, Color(0xFFD9B38C)),
-  (Icons.local_florist_rounded, Color(0xFFFFA6C9)),
-  (Icons.eco_rounded, Color(0xFFA8E06A)),
-  (Icons.cake_rounded, Color(0xFFFFC2D4)),
-  (Icons.music_note_rounded, Color(0xFFB9A3FF)),
-  (Icons.anchor_rounded, Color(0xFF7CCBFF)),
-  (Icons.beach_access_rounded, Color(0xFFFF8E72)),
-  (Icons.cloud_rounded, Color(0xFFBFE3FF)),
-  (Icons.icecream_rounded, Color(0xFFFFE0A3)),
-  (Icons.rocket_launch_rounded, Color(0xFFE0B8FF)),
-  (Icons.sailing_rounded, Color(0xFF8FE3E8)),
-  (Icons.wb_sunny_rounded, Color(0xFFFFE066)),
-  (Icons.nightlight_round, Color(0xFFC7C2FF)),
-  (Icons.diamond_rounded, Color(0xFF7FDDB8)),
-  (Icons.spa_rounded, Color(0xFFCDEB9C)),
+/// 牌面：宋体字，各配一种印刷油墨色。数量必须 >= [MemoryGame.symbolPool]。
+const _faces = <(String, Color)>[
+  ('日', Color(0xFFC8553D)),
+  ('月', Color(0xFF5E7FA6)),
+  ('山', Color(0xFF5F7F68)),
+  ('水', Color(0xFF3F7391)),
+  ('火', Color(0xFFD06A3A)),
+  ('木', Color(0xFF6F8F4E)),
+  ('金', Color(0xFFB08A2E)),
+  ('土', Color(0xFF8A6A4A)),
+  ('风', Color(0xFF6E7F8C)),
+  ('云', Color(0xFF7D8FB3)),
+  ('雨', Color(0xFF4E8A8A)),
+  ('雪', Color(0xFF8C9AAE)),
+  ('花', Color(0xFFB85C78)),
+  ('鸟', Color(0xFF9A6B3F)),
+  ('鱼', Color(0xFF3F6F9E)),
+  ('竹', Color(0xFF4F7F5A)),
+  ('石', Color(0xFF6B645B)),
+  ('星', Color(0xFFA07CB0)),
 ];
 
 class MemoryGameView extends StatefulWidget {
@@ -156,86 +155,71 @@ class _MemoryGameViewState extends State<MemoryGameView> {
   @override
   Widget build(BuildContext context) {
     final (cols, rows) = _grid;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      child: Column(
-        children: [
-          StatBar(
-            children: [
-              StatPill(
-                icon: Icons.touch_app_outlined,
-                label: '步数',
-                value: '${_game.moves}',
-              ),
-              GameClockPill(clock: _clock),
-              StatPill(
-                icon: Icons.style_outlined,
-                label: '配对',
-                value: '${_game.matchedPairs}/${_game.pairs}',
-                color: _game.completed ? AppColors.pink : AppColors.paper,
-              ),
-            ],
-          ),
-          SizedBox(
-            height: 36,
-            child: Center(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                transitionBuilder: (child, anim) => ScaleTransition(
-                  scale: CurvedAnimation(
-                    parent: anim,
-                    curve: Curves.easeOutBack,
-                  ),
-                  child: FadeTransition(opacity: anim, child: child),
-                ),
-                child: _game.combo >= 2
-                    ? TagChip(
-                        key: ValueKey(_game.combo),
-                        label: '连击 ×${_game.combo}',
-                        color: AppColors.lemon,
-                      )
-                    : const SizedBox.shrink(),
-              ),
+    return Column(
+      children: [
+        StatBar(
+          children: [
+            StatPill(label: '步数', value: '${_game.moves}'),
+            GameClockPill(clock: _clock),
+            StatPill(
+              label: '配对',
+              value: '${_game.matchedPairs}/${_game.pairs}',
+              accent: _game.completed,
+            ),
+          ],
+        ),
+        SizedBox(
+          height: 36,
+          child: Center(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: _game.combo >= 2
+                  ? TagChip(
+                      key: ValueKey(_game.combo),
+                      label: '连击 ×${_game.combo}',
+                      color: AppColors.seal,
+                    )
+                  : const SizedBox.shrink(),
             ),
           ),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, c) {
-                const gap = 10.0;
-                const aspect = 0.78; // 宽 / 高
-                final byWidth = (c.maxWidth - gap * (cols - 1)) / cols;
-                final byHeight =
-                    ((c.maxHeight - gap * (rows - 1)) / rows) * aspect;
-                final w = min(byWidth, byHeight);
-                final h = w / aspect;
-                return Center(
-                  child: RepaintBoundary(
-                    child: SizedBox(
-                      width: w * cols + gap * (cols - 1),
-                      height: h * rows + gap * (rows - 1),
-                      child: Wrap(
-                        spacing: gap,
-                        runSpacing: gap,
-                        children: [
-                          for (var i = 0; i < _game.cards.length; i++)
-                            SizedBox(
-                              width: w,
-                              height: h,
-                              child: _FlipCard(
-                                card: _game.cards[i],
-                                onTap: () => _flip(i),
-                              ),
+        ),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, c) {
+              const gap = 10.0;
+              const aspect = 0.78; // 宽 / 高
+              final byWidth = (c.maxWidth - gap * (cols - 1)) / cols;
+              final byHeight =
+                  ((c.maxHeight - gap * (rows - 1)) / rows) * aspect;
+              final w = min(byWidth, byHeight);
+              final h = w / aspect;
+              return Center(
+                child: RepaintBoundary(
+                  child: SizedBox(
+                    width: w * cols + gap * (cols - 1),
+                    height: h * rows + gap * (rows - 1),
+                    child: Wrap(
+                      spacing: gap,
+                      runSpacing: gap,
+                      children: [
+                        for (var i = 0; i < _game.cards.length; i++)
+                          SizedBox(
+                            width: w,
+                            height: h,
+                            child: _FlipCard(
+                              card: _game.cards[i],
+                              onTap: () => _flip(i),
                             ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -276,31 +260,29 @@ class _FlipCard extends StatelessWidget {
   }
 }
 
+/// 牌背：深色纸，细内框，正中一个淡淡的「拾」。
 class _Back extends StatelessWidget {
   const _Back();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: chunkyDecoration(color: AppColors.ink, radius: 14, shadow: 3),
-      child: LayoutBuilder(
-        builder: (context, c) => CustomPaint(
-          painter: _BackPatternPainter(),
-          child: Center(
-            child: Container(
-              width: c.maxWidth * 0.42,
-              height: c.maxWidth * 0.42,
-              decoration: BoxDecoration(
-                color: AppColors.pink,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.cream, width: 2),
-              ),
-              child: Icon(
-                Icons.question_mark_rounded,
-                color: AppColors.ink,
-                size: c.maxWidth * 0.26,
-              ),
-            ),
+    return LayoutBuilder(
+      builder: (context, c) => Container(
+        padding: EdgeInsets.all(max(3, c.maxWidth * 0.07)),
+        decoration: paperDecoration(
+          color: AppColors.board,
+          radius: 6,
+          borderColor: null,
+        ),
+        child: Container(
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.boardEdge),
+          ),
+          child: _Glyph(
+            '拾',
+            size: c.maxWidth * 0.26,
+            color: AppColors.boardEdge,
           ),
         ),
       ),
@@ -308,26 +290,7 @@ class _Back extends StatelessWidget {
   }
 }
 
-class _BackPatternPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    // 一次 drawPoints 画完所有圆点，比逐个 drawCircle 少几十次绘制调用
-    final paint = Paint()
-      ..color = const Color(0xFF3A3352)
-      ..strokeWidth = 3.2
-      ..strokeCap = StrokeCap.round;
-    const step = 10.0;
-    final points = <Offset>[
-      for (var y = step / 2; y < size.height; y += step)
-        for (var x = step / 2; x < size.width; x += step) Offset(x, y),
-    ];
-    canvas.drawPoints(PointMode.points, points, paint);
-  }
-
-  @override
-  bool shouldRepaint(_BackPatternPainter oldDelegate) => false;
-}
-
+/// 牌面：亮纸上一个彩色宋体字；配对成功后退到底色里。
 class _Front extends StatelessWidget {
   const _Front({required this.card});
 
@@ -335,30 +298,38 @@ class _Front extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icon, color) = _faces[card.symbol % _faces.length];
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      decoration: chunkyDecoration(
-        color: card.matched ? color : AppColors.paper,
-        radius: 14,
-        shadow: card.matched ? 0 : 3,
-      ),
-      child: LayoutBuilder(
-        builder: (context, c) => Center(
-          child: Container(
-            width: c.maxWidth * 0.66,
-            height: c.maxWidth * 0.66,
-            decoration: BoxDecoration(
-              color: card.matched ? AppColors.paper : color,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.ink, width: 2),
-            ),
-            child: Icon(icon, size: c.maxWidth * 0.4, color: AppColors.ink),
-          ),
-        ),
+    final (glyph, color) = _faces[card.symbol % _faces.length];
+    return LayoutBuilder(
+      builder: (context, c) => AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        alignment: Alignment.center,
+        decoration: card.matched
+            ? paperDecoration(
+                color: AppColors.creamDeep,
+                radius: 6,
+                borderColor: AppColors.rule,
+                borderWidth: 1,
+              )
+            : paperDecoration(radius: 6),
+        child: _Glyph(glyph, size: c.maxWidth * 0.52, color: color),
       ),
     );
   }
+}
+
+class _Glyph extends StatelessWidget {
+  const _Glyph(this.text, {required this.size, required this.color});
+
+  final String text;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    textScaler: TextScaler.noScaling,
+    style: AppText.serif.copyWith(fontSize: size, color: color),
+  );
 }
 
 /// 首页卡片插图
@@ -367,25 +338,22 @@ class MemoryCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.pink,
-        borderRadius: BorderRadius.circular(14),
-      ),
+    return ColoredBox(
+      color: AppColors.creamDeep,
       child: Stack(
         alignment: Alignment.center,
         children: [
           Transform.translate(
             offset: const Offset(-12, 2),
             child: Transform.rotate(
-              angle: -0.22,
+              angle: -0.2,
               child: const SizedBox(width: 40, height: 52, child: _Back()),
             ),
           ),
           Transform.translate(
             offset: const Offset(13, -2),
             child: Transform.rotate(
-              angle: 0.18,
+              angle: 0.16,
               child: SizedBox(
                 width: 40,
                 height: 52,

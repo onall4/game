@@ -14,7 +14,7 @@ class ShiquApp extends StatelessWidget {
     return AppScope(
       services: services,
       child: MaterialApp(
-        title: '拾趣',
+        title: AppMeta.name,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         // 游戏界面布局紧凑，限制系统字体放大倍数，避免大字体手机上换行错位

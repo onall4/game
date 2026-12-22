@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_services.dart';
 import '../../core/data/models/score_kind.dart';
 import '../../ui/theme/app_theme.dart';
-import '../../ui/widgets/chunky.dart';
+import '../../ui/widgets/paper.dart';
 import '../game_clock.dart';
 import '../game_definition.dart';
 import 'schulte_logic.dart';
@@ -129,74 +129,68 @@ class _SchulteGameViewState extends State<SchulteGameView> {
   @override
   Widget build(BuildContext context) {
     final size = _game.config.size;
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          StatBar(
-            children: [
-              GameClockPill(
-                clock: _clock,
-                format: formatPreciseDuration,
-                extraMs: _game.mistakes * SchulteGame.penaltyMs,
-              ),
-              StatPill(
-                icon: Icons.ads_click_rounded,
-                label: '下一个',
-                value: _game.completed ? '完成' : '${_game.next}',
-                color: _game.completed ? AppColors.sky : AppColors.paper,
-              ),
-              StatPill(
-                icon: Icons.close_rounded,
-                label: '失误',
-                value: '${_game.mistakes}',
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: Center(
-              child: LayoutBuilder(
-                builder: (context, c) {
-                  final side = min(c.maxWidth, c.maxHeight);
-                  final gap = size >= 6 ? 5.0 : 7.0;
-                  return RepaintBoundary(
-                    child: Container(
-                      key: const ValueKey('schulte-board'),
-                      width: side,
-                      height: side,
-                      padding: EdgeInsets.all(gap + 2),
-                      decoration: chunkyDecoration(
-                        color: AppColors.creamDeep,
-                        radius: 22,
+    return Column(
+      children: [
+        StatBar(
+          children: [
+            GameClockPill(
+              clock: _clock,
+              format: formatPreciseDuration,
+              extraMs: _game.mistakes * SchulteGame.penaltyMs,
+            ),
+            StatPill(
+              label: '下一个',
+              value: _game.completed ? '完成' : '${_game.next}',
+              accent: _game.completed,
+            ),
+            StatPill(label: '失误', value: '${_game.mistakes}'),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Expanded(
+          child: Center(
+            child: LayoutBuilder(
+              builder: (context, c) {
+                final side = min(c.maxWidth, c.maxHeight);
+                final gap = size >= 6 ? 5.0 : 7.0;
+                final cell = (side - (gap + 2) * 2 - gap * (size - 1)) / size;
+                return RepaintBoundary(
+                  child: Container(
+                    key: const ValueKey('schulte-board'),
+                    width: side,
+                    height: side,
+                    padding: EdgeInsets.all(gap + 2),
+                    decoration: paperDecoration(
+                      color: AppColors.creamDeep,
+                      borderColor: null,
+                    ),
+                    child: GridView.builder(
+                      physics: const NeverScrollableScrollPhysics(),
+                      padding: EdgeInsets.zero,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: size,
+                        mainAxisSpacing: gap,
+                        crossAxisSpacing: gap,
                       ),
-                      child: GridView.builder(
-                        physics: const NeverScrollableScrollPhysics(),
-                        padding: EdgeInsets.zero,
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: size,
-                          mainAxisSpacing: gap,
-                          crossAxisSpacing: gap,
-                        ),
-                        itemCount: _game.cells.length,
-                        itemBuilder: (context, i) => _Tile(
-                          number: _game.cells[i],
-                          feedback: _flashIndex == i
-                              ? (_flashCorrect
-                                    ? _TileFeedback.correct
-                                    : _TileFeedback.wrong)
-                              : _TileFeedback.none,
-                          onTap: () => _tap(i),
-                        ),
+                      itemCount: _game.cells.length,
+                      itemBuilder: (context, i) => _Tile(
+                        number: _game.cells[i],
+                        fontSize: min(26, cell * 0.42),
+                        feedback: _flashIndex == i
+                            ? (_flashCorrect
+                                  ? _TileFeedback.correct
+                                  : _TileFeedback.wrong)
+                            : _TileFeedback.none,
+                        onTap: () => _tap(i),
                       ),
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -206,11 +200,13 @@ enum _TileFeedback { none, correct, wrong }
 class _Tile extends StatelessWidget {
   const _Tile({
     required this.number,
+    required this.fontSize,
     required this.feedback,
     required this.onTap,
   });
 
   final int number;
+  final double fontSize;
   final _TileFeedback feedback;
   final VoidCallback onTap;
 
@@ -227,16 +223,12 @@ class _Tile extends StatelessWidget {
       onTapDown: (_) => onTap(),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 120),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.ink, width: 2),
-        ),
+        decoration: paperDecoration(color: color, radius: 6),
         alignment: Alignment.center,
-        child: FractionallySizedBox(
-          widthFactor: 0.62,
-          heightFactor: 0.62,
-          child: FittedBox(child: Text('$number', style: AppText.number)),
+        child: Text(
+          '$number',
+          maxLines: 1,
+          style: AppText.number.copyWith(fontSize: fontSize),
         ),
       ),
     );
@@ -251,7 +243,7 @@ class SchulteCover extends StatelessWidget {
   Widget build(BuildContext context) {
     const numbers = [7, 2, 9, 4, 1, 6, 8, 5, 3];
     return Container(
-      color: AppColors.sky,
+      color: AppColors.creamDeep,
       padding: const EdgeInsets.all(9),
       child: GridView.count(
         crossAxisCount: 3,
@@ -263,17 +255,12 @@ class SchulteCover extends StatelessWidget {
           for (final n in numbers)
             Container(
               alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: n == 1 ? AppColors.lemon : AppColors.paper,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: AppColors.ink, width: 1.6),
-              ),
+              decoration: paperDecoration(radius: 3, borderWidth: 1),
               child: Text(
                 '$n',
-                style: const TextStyle(
+                style: AppText.number.copyWith(
                   fontSize: 15,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.ink,
+                  color: n == 1 ? AppColors.seal : null,
                 ),
               ),
             ),

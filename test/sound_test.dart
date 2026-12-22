@@ -8,6 +8,7 @@ import 'package:game/core/app_services.dart';
 import 'package:game/core/data/repositories/settings_repository.dart';
 import 'package:game/core/sound/sound_effects.dart';
 import 'package:game/core/storage/key_value_store.dart';
+import 'package:game/ui/widgets/paper.dart';
 
 /// 记录播放了哪些音效，代替真实的音频播放。
 class _Recorder implements SoundPlayer {
@@ -117,7 +118,7 @@ void main() {
       await tester.pump();
     }
     await tester.pumpAndSettle();
-    expect(find.text('挑战成功！'), findsOneWidget);
+    expect(find.text('下滑收起'), findsOneWidget);
     expect(recorder.names, [
       for (var n = 0; n < 9; n++) 'note${n % 8}',
       'record',
@@ -131,9 +132,9 @@ void main() {
 
     Finder soundSwitch() => find.descendant(
       of: find.ancestor(of: find.text('音效'), matching: find.byType(Row)).first,
-      matching: find.byType(Switch),
+      matching: find.byType(InkSwitch),
     );
-    expect(tester.widget<Switch>(soundSwitch()).value, isTrue);
+    expect(tester.widget<InkSwitch>(soundSwitch()).value, isTrue);
 
     await tester.tap(soundSwitch());
     await tester.pumpAndSettle();

@@ -7,7 +7,6 @@ import 'package:game/core/storage/storage_keys.dart';
 import 'package:game/games/game_clock.dart';
 import 'package:game/games/game_definition.dart';
 import 'package:game/ui/game/game_page.dart';
-import 'package:game/ui/theme/app_theme.dart';
 
 /// 用于测试外壳的假游戏：点「完成」立即通关；能从存档恢复出“已完成”状态。
 class _FakeBoard extends StatefulWidget {
@@ -60,7 +59,6 @@ final _fakeGame = GameDefinition(
   title: '测试游戏',
   tagline: '',
   category: GameCategory.casual,
-  color: AppColors.pink,
   scoreKind: ScoreKind.moves,
   modes: const [GameMode(id: 'only', label: '唯一', description: '测试模式')],
   rules: const ['无'],
@@ -91,26 +89,26 @@ void main() {
 
     await tester.tap(find.text('完成'));
     await tester.pumpAndSettle();
-    expect(find.text('挑战成功！'), findsOneWidget, reason: '通关后自动弹出结算页');
+    expect(find.text('下滑收起'), findsOneWidget, reason: '通关后自动弹出结算页');
     expect(find.byType(ButtonStyleButton), findsNothing, reason: '结算页不含按钮');
     expect(find.text('再来一局'), findsNothing);
 
     // 点空白处收起，留在已完成的画面上
     await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();
-    expect(find.text('挑战成功！'), findsNothing);
+    expect(find.text('下滑收起'), findsNothing);
     expect(find.text('已完成'), findsOneWidget);
 
     // 奖杯再次打开；点种子行可直接复制；下滑也能收起
     await tester.tap(find.byTooltip('查看成绩'));
     await tester.pumpAndSettle();
-    expect(find.text('挑战成功！'), findsOneWidget);
+    expect(find.text('下滑收起'), findsOneWidget);
     await tester.tap(find.text('种子'));
     await tester.pumpAndSettle();
-    expect(find.text('种子 · 已复制'), findsOneWidget);
-    await tester.drag(find.text('挑战成功！'), const Offset(0, 600));
+    expect(find.text('种子已复制'), findsOneWidget);
+    await tester.drag(find.text('下滑收起'), const Offset(0, 600));
     await tester.pumpAndSettle();
-    expect(find.text('挑战成功！'), findsNothing);
+    expect(find.text('下滑收起'), findsNothing);
   });
 
   testWidgets('已完成的对局退出后再进入仍是完成画面；重新开始才开新局', (tester) async {
@@ -122,14 +120,14 @@ void main() {
 
     await enterGame(tester);
     expect(find.text('已完成'), findsOneWidget, reason: '应恢复已完成的对局');
-    expect(find.text('挑战成功！'), findsNothing, reason: '再次进入时不自动弹结算');
+    expect(find.text('下滑收起'), findsNothing, reason: '再次进入时不自动弹结算');
     expect(find.byTooltip('查看成绩'), findsOneWidget);
     expect(services.progress.hasUnfinished('fake', 'only'), isFalse);
 
     // 奖杯里仍能看到这局的成绩
     await tester.tap(find.byTooltip('查看成绩'));
     await tester.pumpAndSettle();
-    expect(find.text('挑战成功！'), findsOneWidget);
+    expect(find.text('下滑收起'), findsOneWidget);
     expect(find.text('7 步'), findsWidgets);
     await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();
@@ -180,9 +178,9 @@ void main() {
 
     await tester.tap(find.text('完成'));
     await tester.pumpAndSettle();
-    expect(find.text('挑战成功！'), findsOneWidget);
-    expect(find.text('指定种子，不计入纪录'), findsOneWidget);
-    expect(find.text('★ 新纪录'), findsNothing);
+    expect(find.text('下滑收起'), findsOneWidget);
+    expect(find.text('指定种子的对局不计入纪录'), findsOneWidget);
+    expect(find.text('新纪录'), findsNothing);
     final record = services.records.recordOf('fake', ScoreKind.moves);
     expect(record.plays, 0);
     expect(record.mode('only').best, isNull);
@@ -195,7 +193,7 @@ void main() {
     expect(find.text('#1K7Q2XM'), findsOneWidget);
     await tester.tap(find.byTooltip('查看成绩'));
     await tester.pumpAndSettle();
-    expect(find.text('指定种子，不计入纪录'), findsOneWidget);
+    expect(find.text('指定种子的对局不计入纪录'), findsOneWidget);
     await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();
 
@@ -204,7 +202,7 @@ void main() {
     expect(find.text('#1K7Q2XM'), findsNothing, reason: '刷新后换成随机种子');
     await tester.tap(find.text('完成'));
     await tester.pumpAndSettle();
-    expect(find.text('指定种子，不计入纪录'), findsNothing);
+    expect(find.text('指定种子的对局不计入纪录'), findsNothing);
     expect(services.records.recordOf('fake', ScoreKind.moves).plays, 1);
   });
 
@@ -217,7 +215,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '2K7Q2XM');
     await tester.tap(find.text('用这个种子开始'));
     await tester.pumpAndSettle();
-    expect(find.text('这个种子来自更新的版本，请先更新 app'), findsOneWidget);
+    expect(find.text('这个种子来自更新的版本，请先更新'), findsOneWidget);
   });
 
   testWidgets('弹窗期间暂停计时；切到后台时自动暂停并立即落盘存档', (tester) async {

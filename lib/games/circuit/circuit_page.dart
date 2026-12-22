@@ -1,17 +1,17 @@
 import 'dart:math';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
 import '../../core/app_services.dart';
 import '../../ui/theme/app_theme.dart';
-import '../../ui/widgets/chunky.dart';
+import '../../ui/widgets/app_icon.dart';
+import '../../ui/widgets/paper.dart';
 import '../game_clock.dart';
 import '../game_definition.dart';
 import 'circuit_logic.dart';
 
 const _powerColor = AppColors.lemon;
-const _idleColor = Color(0xFF6E6690);
+const _idleColor = AppColors.boardMute;
 
 class CircuitGame extends StatefulWidget {
   const CircuitGame({super.key, required this.session});
@@ -155,77 +155,57 @@ class _CircuitGameState extends State<CircuitGame> {
   }
 
   String get _status {
-    if (_puzzle.solved) return '全部点亮！';
+    if (_puzzle.solved) return '全部通电';
     if (_picking) return '点一块格子，它会被转到正确方向并锁定';
-    return '点击格子旋转导线';
+    return '点格子旋转导线';
   }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      child: Column(
-        children: [
-          StatBar(
-            children: [
-              GameClockPill(clock: _clock),
-              StatPill(
-                icon: Icons.rotate_right_rounded,
-                label: '旋转',
-                value: '${_puzzle.moves}',
-              ),
-              StatPill(
-                icon: Icons.bolt_rounded,
-                label: '通电',
-                value: '${_puzzle.poweredCount}/${_puzzle.cellCount}',
-                color: _puzzle.solved ? AppColors.lemon : AppColors.paper,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: Center(
-              child: LayoutBuilder(
-                builder: (context, c) {
-                  final side = min(c.maxWidth, c.maxHeight);
-                  return SizedBox(
-                    width: side,
-                    height: side,
-                    // 棋盘单独成层：计时器、顶部数据变化时不重绘棋盘
-                    child: RepaintBoundary(
-                      child: _Board(
-                        puzzle: _puzzle,
-                        picking: _picking,
-                        onTap: _onTap,
-                      ),
+    return Column(
+      children: [
+        StatBar(
+          children: [
+            GameClockPill(clock: _clock),
+            StatPill(label: '旋转', value: '${_puzzle.moves}'),
+            StatPill(
+              label: '通电',
+              value: '${_puzzle.poweredCount}/${_puzzle.cellCount}',
+              accent: _puzzle.solved,
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Expanded(
+          child: Center(
+            child: LayoutBuilder(
+              builder: (context, c) {
+                final side = min(c.maxWidth, c.maxHeight);
+                return SizedBox(
+                  width: side,
+                  height: side,
+                  // 棋盘单独成层：计时器、顶部数据变化时不重绘棋盘
+                  child: RepaintBoundary(
+                    child: _Board(
+                      puzzle: _puzzle,
+                      picking: _picking,
+                      onTap: _onTap,
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              HintButton(
-                left: _puzzle.hintsLeft,
-                picking: _picking,
-                enabled: !_puzzle.solved && (_picking || _puzzle.hintsLeft > 0),
-                onTap: _toggleHintMode,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  _status,
-                  style: AppText.caption.copyWith(
-                    color: _picking ? AppColors.ink : AppColors.inkSoft,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 12),
+        HintRow(
+          left: _puzzle.hintsLeft,
+          picking: _picking,
+          enabled: !_puzzle.solved && (_picking || _puzzle.hintsLeft > 0),
+          onTap: _toggleHintMode,
+          status: _status,
+        ),
+      ],
     );
   }
 }
@@ -248,7 +228,11 @@ class _Board extends StatelessWidget {
     final gap = n >= 8 ? 2.0 : 3.0;
     return Container(
       padding: EdgeInsets.all(n >= 8 ? 6 : 8),
-      decoration: chunkyDecoration(color: AppColors.board, radius: 22),
+      decoration: paperDecoration(
+        color: AppColors.board,
+        radius: 12,
+        borderColor: null,
+      ),
       child: GridView.builder(
         physics: const NeverScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
@@ -312,13 +296,13 @@ class _Tile extends StatelessWidget {
         duration: const Duration(milliseconds: 250),
         decoration: BoxDecoration(
           color: hinted
-              ? const Color(0xFF4A4268)
+              ? AppColors.boardEdge
               : solved
-              ? const Color(0xFF3D3560)
+              ? Color.lerp(AppColors.boardCell, AppColors.lemon, 0.12)
               : AppColors.boardCell,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(5),
           border: Border.all(
-            color: selectable ? AppColors.lemon : Colors.transparent,
+            color: selectable ? AppColors.seal : Colors.transparent,
             width: 1.5,
           ),
         ),
@@ -328,7 +312,7 @@ class _Tile extends StatelessWidget {
             AnimatedRotation(
               turns: turns / 4,
               duration: const Duration(milliseconds: 160),
-              curve: Curves.easeOutBack,
+              curve: Curves.easeOutCubic,
               child: CustomPaint(
                 painter: _WirePainter(
                   mask: mask,
@@ -343,19 +327,17 @@ class _Tile extends StatelessWidget {
                 child: FractionallySizedBox(
                   widthFactor: 0.34,
                   heightFactor: 0.34,
-                  child: FittedBox(
-                    child: Icon(Icons.bolt_rounded, color: AppColors.ink),
-                  ),
+                  child: AppIcon(AppIcons.bolt, color: AppColors.ink),
                 ),
               ),
             if (hinted)
               const Positioned(
                 right: 3,
                 top: 3,
-                child: Icon(
-                  Icons.lock_rounded,
-                  size: 11,
-                  color: Color(0xFFB9B0DA),
+                child: AppIcon(
+                  AppIcons.lock,
+                  size: 10,
+                  color: AppColors.inkFaint,
                 ),
               ),
           ],
@@ -365,7 +347,7 @@ class _Tile extends StatelessWidget {
   }
 }
 
-/// 底部的提示按钮：显示剩余次数；提示模式下变成“取消”。
+/// 一格导线（未旋转的朝向）。
 class _WirePainter extends CustomPainter {
   _WirePainter({
     required this.mask,
@@ -393,9 +375,16 @@ class _WirePainter extends CustomPainter {
       if (mask & Dir.left != 0) Offset(-1, c.dy),
     ];
 
-    // 通电光晕：贴预先模糊好的位图（见 _GlowCache），不在每帧实时模糊。
+    // 通电光晕：一圈半透明的宽线，不做模糊（格子多时模糊代价很高）
     if (powered) {
-      _GlowCache.paint(canvas, c, s, mask, isEndpoint);
+      final glow = Paint()
+        ..color = _powerColor.withValues(alpha: 0.22)
+        ..strokeWidth = width * 2
+        ..strokeCap = StrokeCap.round;
+      for (final e in ends) {
+        canvas.drawLine(c, Offset.lerp(c, e, 0.9)!, glow);
+      }
+      if (isEndpoint) canvas.drawCircle(c, s * 0.33, glow);
     }
 
     final wire = Paint()
@@ -445,82 +434,6 @@ class _WirePainter extends CustomPainter {
       old.isEndpoint != isEndpoint;
 }
 
-/// 通电光晕的位图缓存。
-///
-/// 光晕需要高斯模糊（MaskFilter.blur），代价很高；而 Impeller 渲染器不会
-/// 自动缓存绘制结果，通电格子一多，进出页面的每一帧都要做上百次模糊，导致卡顿。
-/// 这里每种「形状 × 尺寸」只模糊一次生成位图，之后直接贴图，外观与实时模糊一致。
-abstract final class _GlowCache {
-  /// 模糊会溢出格子边界，位图四周留出的余量（逻辑像素）。
-  static const _pad = 12.0;
-  static const _maxEntries = 96;
-  static final Map<(int, int), ui.Image> _images = {};
-
-  static void paint(
-    Canvas canvas,
-    Offset center,
-    double size,
-    int mask,
-    bool endpoint,
-  ) {
-    final key = (mask | (endpoint ? 16 : 0), (size * 4).round());
-    var image = _images[key];
-    if (image == null) {
-      if (_images.length >= _maxEntries) {
-        for (final img in _images.values) {
-          img.dispose();
-        }
-        _images.clear();
-      }
-      image = _images[key] = _render(size, mask, endpoint);
-    }
-    final full = size + _pad * 2;
-    canvas.drawImageRect(
-      image,
-      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-      Rect.fromCenter(center: center, width: full, height: full),
-      Paint()..filterQuality = FilterQuality.low,
-    );
-  }
-
-  static ui.Image _render(double size, int mask, bool endpoint) {
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-    final c = Offset(size / 2 + _pad, size / 2 + _pad);
-    final width = size * 0.2;
-    final glow = Paint()
-      ..color = _powerColor.withValues(alpha: 0.35)
-      ..strokeWidth = width * 1.9
-      ..strokeCap = StrokeCap.round
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
-    final half = size / 2 + 1;
-    for (final (d, dx, dy) in const [
-      (Dir.up, 0, -1),
-      (Dir.right, 1, 0),
-      (Dir.down, 0, 1),
-      (Dir.left, -1, 0),
-    ]) {
-      if (mask & d != 0) {
-        canvas.drawLine(c, c + Offset(dx * half, dy * half), glow);
-      }
-    }
-    if (endpoint) {
-      canvas.drawCircle(
-        c,
-        size * 0.22 * 1.6,
-        Paint()
-          ..color = _powerColor.withValues(alpha: 0.4)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
-      );
-    }
-    final picture = recorder.endRecording();
-    final px = (size + _pad * 2).ceil();
-    final image = picture.toImageSync(px, px);
-    picture.dispose();
-    return image;
-  }
-}
-
 /// 首页卡片插图
 class CircuitCover extends StatelessWidget {
   const CircuitCover({super.key});
@@ -528,10 +441,7 @@ class CircuitCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.board,
-        borderRadius: BorderRadius.circular(14),
-      ),
+      color: AppColors.board,
       padding: const EdgeInsets.all(6),
       child: GridView.count(
         crossAxisCount: 3,
@@ -556,12 +466,14 @@ class CircuitCover extends StatelessWidget {
                 color: AppColors.boardCell,
                 borderRadius: BorderRadius.circular(4),
               ),
-              child: CustomPaint(
-                painter: _WirePainter(
-                  mask: mask,
-                  powered: powered,
-                  isSource: src,
-                  isEndpoint: end,
+              child: ClipRect(
+                child: CustomPaint(
+                  painter: _WirePainter(
+                    mask: mask,
+                    powered: powered,
+                    isSource: src,
+                    isEndpoint: end,
+                  ),
                 ),
               ),
             ),

@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 import '../../core/app_services.dart';
 import '../../core/data/models/score_kind.dart';
 import '../../ui/theme/app_theme.dart';
-import '../../ui/widgets/chunky.dart';
+import '../../ui/widgets/app_icon.dart';
+import '../../ui/widgets/paper.dart';
 import '../game_clock.dart';
 import '../game_definition.dart';
 import 'lightsout_logic.dart';
@@ -123,100 +124,79 @@ class _LightsOutGameViewState extends State<LightsOutGameView> {
   }
 
   String get _status {
-    if (_game.solved) return '全部点亮！';
-    if (_game.activeHint != null) return '点击蓝框标出的格子，向最少步数靠近一步';
-    return '点击格子会翻转它与上下左右四格的电灯';
+    if (_game.solved) return '全部点亮';
+    if (_game.activeHint != null) return '点红框里的格子，离最短解法近一步';
+    return '点一格，它和上下左右一起翻';
   }
 
   @override
   Widget build(BuildContext context) {
     final n = _game.size;
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          StatBar(
-            children: [
-              StatPill(
-                icon: Icons.touch_app_outlined,
-                label: '步数',
-                value: '${_game.moves}',
-              ),
-              GameClockPill(clock: _clock),
-              StatPill(
-                icon: Icons.lightbulb_rounded,
-                label: '已亮',
-                value: '${_game.litCount}/${_game.cellCount}',
-                color: _game.solved ? AppColors.lemon : AppColors.paper,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: Center(
-              child: LayoutBuilder(
-                builder: (context, c) {
-                  final side = min(c.maxWidth, c.maxHeight);
-                  final gap = n >= 6 ? 6.0 : 8.0;
-                  return RepaintBoundary(
-                    child: Container(
-                      key: const ValueKey('lightsout-board'),
-                      width: side,
-                      height: side,
-                      padding: EdgeInsets.all(gap + 2),
-                      decoration: chunkyDecoration(
-                        color: AppColors.board,
-                        radius: 22,
+    return Column(
+      children: [
+        StatBar(
+          children: [
+            StatPill(label: '步数', value: '${_game.moves}'),
+            GameClockPill(clock: _clock),
+            StatPill(
+              label: '已亮',
+              value: '${_game.litCount}/${_game.cellCount}',
+              accent: _game.solved,
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Expanded(
+          child: Center(
+            child: LayoutBuilder(
+              builder: (context, c) {
+                final side = min(c.maxWidth, c.maxHeight);
+                final gap = n >= 6 ? 6.0 : 8.0;
+                return RepaintBoundary(
+                  child: Container(
+                    key: const ValueKey('lightsout-board'),
+                    width: side,
+                    height: side,
+                    padding: EdgeInsets.all(gap + 2),
+                    decoration: paperDecoration(
+                      color: AppColors.board,
+                      radius: 12,
+                      borderColor: null,
+                    ),
+                    child: GridView.builder(
+                      clipBehavior: Clip.none, // 灯光会溢出格子一圈
+                      physics: const NeverScrollableScrollPhysics(),
+                      padding: EdgeInsets.zero,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: n,
+                        mainAxisSpacing: gap,
+                        crossAxisSpacing: gap,
                       ),
-                      child: GridView.builder(
-                        physics: const NeverScrollableScrollPhysics(),
-                        padding: EdgeInsets.zero,
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: n,
-                          mainAxisSpacing: gap,
-                          crossAxisSpacing: gap,
-                        ),
-                        itemCount: _game.cellCount,
-                        itemBuilder: (context, i) => _LampTile(
-                          key: ValueKey('lamp-$i'),
-                          lit: _game.isLit(i),
-                          hinted: _game.activeHint == i,
-                          onTap: () => _tap(i),
-                        ),
+                      itemCount: _game.cellCount,
+                      itemBuilder: (context, i) => _LampTile(
+                        key: ValueKey('lamp-$i'),
+                        lit: _game.isLit(i),
+                        hinted: _game.activeHint == i,
+                        onTap: () => _tap(i),
                       ),
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              HintButton(
-                left: _game.hintsLeft,
-                picking: false,
-                enabled:
-                    !_game.solved &&
-                    _game.activeHint == null &&
-                    _game.hintsLeft > 0,
-                onTap: _useHint,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  _status,
-                  style: AppText.caption.copyWith(
-                    color: _game.activeHint != null
-                        ? AppColors.ink
-                        : AppColors.inkSoft,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 12),
+        HintRow(
+          left: _game.hintsLeft,
+          picking: false,
+          enabled:
+              !_game.solved && _game.activeHint == null && _game.hintsLeft > 0,
+          onTap: _useHint,
+          status: _status,
+          strong: _game.activeHint != null,
+        ),
+      ],
     );
   }
 }
@@ -243,41 +223,37 @@ class _LampTile extends StatelessWidget {
         curve: Curves.easeOut,
         decoration: BoxDecoration(
           color: lit ? AppColors.lemon : AppColors.boardCell,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(6),
           border: Border.all(
             color: hinted
-                ? AppColors.sky
+                ? AppColors.seal
                 : lit
                 ? AppColors.ink
-                : const Color(0xFF4A4268),
-            width: hinted ? 3 : 2,
+                : AppColors.boardEdge,
+            width: hinted ? 2.5 : 1.5,
           ),
-          boxShadow: lit
-              ? [
-                  BoxShadow(
-                    color: AppColors.lemon.withValues(alpha: 0.35),
-                    blurRadius: 8,
-                  ),
-                ]
-              : null,
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.lemon.withValues(alpha: lit ? 0.22 : 0),
+              spreadRadius: 3,
+            ),
+          ],
         ),
         child: Center(
           child: FractionallySizedBox(
-            widthFactor: 0.38,
-            heightFactor: 0.38,
-            child: FittedBox(
-              child: Icon(
-                hinted
-                    ? Icons.ads_click_rounded
-                    : lit
-                    ? Icons.lightbulb_rounded
-                    : Icons.lightbulb_outline_rounded,
-                color: lit
-                    ? AppColors.ink
-                    : hinted
-                    ? AppColors.sky
-                    : const Color(0xFF6B628C),
-              ),
+            widthFactor: 0.42,
+            heightFactor: 0.42,
+            child: AppIcon(
+              hinted
+                  ? AppIcons.target
+                  : lit
+                  ? AppIcons.bulbFill
+                  : AppIcons.bulb,
+              color: lit
+                  ? AppColors.ink
+                  : hinted
+                  ? AppColors.seal
+                  : AppColors.boardMute,
             ),
           ),
         ),
@@ -311,9 +287,9 @@ class LightsOutCover extends StatelessWidget {
             Container(
               decoration: BoxDecoration(
                 color: on ? AppColors.lemon : AppColors.boardCell,
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(4),
                 border: Border.all(
-                  color: on ? AppColors.ink : const Color(0xFF4A4268),
+                  color: on ? AppColors.ink : AppColors.boardEdge,
                   width: 1.5,
                 ),
               ),
@@ -323,7 +299,7 @@ class LightsOutCover extends StatelessWidget {
                   height: 6,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: on ? AppColors.ink : const Color(0xFF5D547D),
+                    color: on ? AppColors.ink : AppColors.boardMute,
                   ),
                 ),
               ),

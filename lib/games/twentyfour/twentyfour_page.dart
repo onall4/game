@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_services.dart';
 import '../../ui/theme/app_theme.dart';
-import '../../ui/widgets/chunky.dart';
+import '../../ui/widgets/app_icon.dart';
+import '../../ui/widgets/overlays.dart';
+import '../../ui/widgets/paper.dart';
+import '../../ui/widgets/seal.dart';
 import '../game_clock.dart';
 import '../game_definition.dart';
 import 'twentyfour_logic.dart';
@@ -202,16 +205,19 @@ class _TwentyFourGameViewState extends State<TwentyFourGameView>
     // 第一次看答案前提醒一下：看过答案的对局不计入最佳纪录
     if (_game.answersShown == 0) {
       _clock.setPaused(true);
-      final bool? ok;
+      final bool ok;
       try {
-        ok = await showDialog<bool>(
-          context: context,
-          builder: (context) => const _RevealDialog(),
+        ok = await showConfirm(
+          context,
+          title: '看答案？',
+          message: '看过答案的对局不计入最佳纪录。',
+          confirmLabel: '看答案',
+          cancelLabel: '再想想',
         );
       } finally {
         _clock.setPaused(false);
       }
-      if (ok != true || !mounted) return;
+      if (!ok || !mounted) return;
     }
     AppScope.of(context).sound.play(Sfx.hint);
     setState(() => _answer = _game.revealAnswer());
@@ -238,137 +244,139 @@ class _TwentyFourGameViewState extends State<TwentyFourGameView>
     final solvedSlot = _solvedSlot;
     final displayIndex = solvedSlot != null ? _game.index - 1 : _game.index;
     final current = min(displayIndex + 1, _game.total);
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          StatBar(
-            children: [
-              StatPill(
-                icon: Icons.style_outlined,
-                label: '题目',
-                value: '$current/${_game.total}',
-                color: _game.completed && solvedSlot == null
-                    ? AppColors.coral
-                    : AppColors.paper,
-              ),
-              GameClockPill(clock: _clock),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: Center(
-              child: LayoutBuilder(
-                builder: (context, c) {
-                  final side = min(c.maxWidth, c.maxHeight);
-                  return SizedBox.square(
-                    dimension: side,
-                    child: solvedSlot != null
-                        ? AnimatedBuilder(
-                            animation: _solveAnim,
-                            builder: (context, child) => Transform.scale(
-                              scale: 1 + 0.06 * sin(_solveAnim.value * pi),
-                              child: child,
-                            ),
-                            child: _CardGrid(
-                              key: ValueKey('solved$displayIndex'),
-                              slots: [
-                                for (var k = 0; k < 4; k++)
-                                  k == solvedSlot ? Fraction(goal) : null,
-                              ],
-                              selected: null,
-                              solvedSlot: solvedSlot,
-                              animateEntry: false,
-                              onTap: _tapCard,
-                            ),
-                          )
-                        : _game.completed
-                        ? const _AllDone()
-                        : _Shake(
-                            count: _shake,
-                            child: _CardGrid(
-                              key: ValueKey('puzzle${_game.index}'),
-                              slots: _game.slots,
-                              selected: _selected,
-                              onTap: _tapCard,
-                            ),
-                          ),
-                  );
-                },
-              ),
+    return Column(
+      children: [
+        StatBar(
+          children: [
+            StatPill(
+              label: '题目',
+              value: '$current/${_game.total}',
+              accent: _game.completed && solvedSlot == null,
             ),
-          ),
-          if (_answer case final answer?) ...[
-            const SizedBox(height: 10),
-            ChunkyBox(
-              color: AppColors.cream,
-              shadow: 0,
-              radius: 12,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  '答案：$answer = 24',
-                  maxLines: 1,
-                  style: AppText.subtitle,
-                ),
-              ),
-            ),
+            GameClockPill(clock: _clock),
           ],
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              for (final (i, op) in Op.values.indexed) ...[
-                if (i > 0) const SizedBox(width: 10),
-                Expanded(
-                  child: Pressable(
-                    semanticLabel: op.symbol,
-                    color: _op == op ? AppColors.lemon : AppColors.paper,
-                    radius: 14,
-                    shadow: 3,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    onTap: _game.completed ? null : () => _tapOp(op),
-                    child: Center(
-                      child: Text(
-                        op.symbol,
-                        style: AppText.number.copyWith(fontSize: 26),
+        ),
+        const SizedBox(height: 16),
+        Expanded(
+          child: Center(
+            child: LayoutBuilder(
+              builder: (context, c) {
+                final side = min(c.maxWidth, c.maxHeight);
+                return SizedBox.square(
+                  dimension: side,
+                  child: solvedSlot != null
+                      ? AnimatedBuilder(
+                          animation: _solveAnim,
+                          builder: (context, child) => Transform.scale(
+                            scale: 1 + 0.06 * sin(_solveAnim.value * pi),
+                            child: child,
+                          ),
+                          child: _CardGrid(
+                            key: ValueKey('solved$displayIndex'),
+                            slots: [
+                              for (var k = 0; k < 4; k++)
+                                k == solvedSlot ? Fraction(goal) : null,
+                            ],
+                            selected: null,
+                            solvedSlot: solvedSlot,
+                            animateEntry: false,
+                            onTap: _tapCard,
+                          ),
+                        )
+                      : _game.completed
+                      ? const Center(child: Seal('好', size: 96, angle: -0.1))
+                      : _Shake(
+                          count: _shake,
+                          child: _CardGrid(
+                            key: ValueKey('puzzle${_game.index}'),
+                            slots: _game.slots,
+                            selected: _selected,
+                            onTap: _tapCard,
+                          ),
+                        ),
+                );
+              },
+            ),
+          ),
+        ),
+        if (_answer case final answer?) ...[
+          const SizedBox(height: 10),
+          Container(
+            height: 40,
+            width: double.infinity,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: paperDecoration(
+              radius: AppDims.radiusSm,
+              borderColor: AppColors.rule,
+              borderWidth: 1,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '答案：$answer = 24',
+                maxLines: 1,
+                style: AppText.subtitle,
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            for (final (i, op) in Op.values.indexed) ...[
+              if (i > 0) const SizedBox(width: 10),
+              Expanded(
+                child: Pressable(
+                  semanticLabel: op.symbol,
+                  color: _op == op ? AppColors.ink : AppColors.paper,
+                  height: 46,
+                  enabled: !_game.completed,
+                  onTap: () => _tapOp(op),
+                  child: Center(
+                    child: Text(
+                      op.symbol,
+                      style: AppText.subtitle.copyWith(
+                        fontSize: 24,
+                        height: 1.2,
+                        color: _op == op ? AppColors.paper : AppColors.ink,
                       ),
                     ),
                   ),
                 ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _ActionButton(
-                  icon: Icons.undo_rounded,
-                  label: '撤销',
-                  onTap: _game.canUndo ? _undo : null,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _ActionButton(
-                  icon: Icons.restart_alt_rounded,
-                  label: '重置',
-                  onTap: _game.canUndo ? _reset : null,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _ActionButton(
-                  icon: Icons.lightbulb_outline_rounded,
-                  label: '答案',
-                  onTap: _game.completed || _answer != null ? null : _reveal,
-                ),
               ),
             ],
-          ),
-        ],
-      ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: SmallButton(
+                icon: AppIcons.undo,
+                label: '撤销',
+                onTap: _game.canUndo ? _undo : null,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: SmallButton(
+                icon: AppIcons.restart,
+                label: '重置',
+                onTap: _game.canUndo ? _reset : null,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: SmallButton(
+                icon: AppIcons.bulb,
+                label: '答案',
+                onTap: _game.completed || _answer != null ? null : _reveal,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -403,42 +411,45 @@ class _CardGrid extends StatelessWidget {
             Pressable(
               key: ValueKey('card$i'),
               semanticLabel: '$value',
-              color: solvedSlot == i
-                  ? AppColors.lemon
-                  : selected == i
-                  ? AppColors.coral
-                  : AppColors.paper,
-              radius: 20,
+              color: selected == i ? AppColors.ink : AppColors.paper,
+              borderColor: solvedSlot == i ? AppColors.seal : AppColors.ink,
               onTap: solvedSlot != null ? null : () => onTap(i),
               child: Center(
                 child: FractionallySizedBox(
                   widthFactor: 0.7,
-                  heightFactor: 0.5,
+                  heightFactor: 0.44,
                   child: FittedBox(
-                    child: Text('$value', style: AppText.number),
+                    child: Text(
+                      '$value',
+                      style: AppText.serif.copyWith(
+                        color: solvedSlot == i
+                            ? AppColors.seal
+                            : selected == i
+                            ? AppColors.paper
+                            : AppColors.ink,
+                      ),
+                    ),
                   ),
                 ),
               ),
             )
           else
             // 合并掉的牌位
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppDims.shadow),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.creamDeep,
-                  borderRadius: BorderRadius.circular(20),
-                ),
+            DecoratedBox(
+              decoration: paperDecoration(
+                color: AppColors.creamDeep,
+                radius: AppDims.radiusSm,
+                borderColor: null,
               ),
             ),
       ],
     );
     if (!animateEntry) return grid;
-    // 新的一题出现时弹一下
+    // 新的一题出现时放大入场
     return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.85, end: 1),
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeOutBack,
+      tween: Tween(begin: 0.94, end: 1),
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
       builder: (context, s, child) => Transform.scale(scale: s, child: child),
       child: grid,
     );
@@ -490,102 +501,6 @@ class _ShakeState extends State<_Shake> with SingleTickerProviderStateMixin {
   }
 }
 
-class _AllDone extends StatelessWidget {
-  const _AllDone();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        width: 96,
-        height: 96,
-        decoration: chunkyDecoration(color: AppColors.coral, radius: 48),
-        child: const Icon(Icons.check_rounded, size: 56, color: AppColors.ink),
-      ),
-    );
-  }
-}
-
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({required this.icon, required this.label, this.onTap});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      semanticLabel: label,
-      enabled: onTap != null,
-      onTap: onTap,
-      radius: 14,
-      shadow: 3,
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 20, color: AppColors.ink),
-            const SizedBox(width: 6),
-            Text(label, style: AppText.subtitle),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _RevealDialog extends StatelessWidget {
-  const _RevealDialog();
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      child: ChunkyBox(
-        color: AppColors.cream,
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('看答案？', style: AppText.title),
-            const SizedBox(height: 8),
-            const Text(
-              '看过答案的对局不计入最佳纪录。',
-              style: AppText.body,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: ChunkyButton(
-                    label: '再想想',
-                    color: AppColors.paper,
-                    expand: true,
-                    onTap: () => Navigator.of(context).pop(false),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ChunkyButton(
-                    label: '看答案',
-                    color: AppColors.coral,
-                    expand: true,
-                    onTap: () => Navigator.of(context).pop(true),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// 首页卡片插图
 class TwentyFourCover extends StatelessWidget {
   const TwentyFourCover({super.key});
@@ -596,22 +511,11 @@ class TwentyFourCover extends StatelessWidget {
       width: 26,
       height: 26,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppColors.paper,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: AppColors.ink, width: 1.6),
-      ),
-      child: Text(
-        n,
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w900,
-          color: AppColors.ink,
-        ),
-      ),
+      decoration: paperDecoration(radius: 3, borderWidth: 1),
+      child: Text(n, style: AppText.serif.copyWith(fontSize: 14)),
     );
     return Container(
-      color: AppColors.coral,
+      color: AppColors.creamDeep,
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -630,20 +534,18 @@ class TwentyFourCover extends StatelessWidget {
             ],
           ),
           Container(
-            width: 36,
-            height: 36,
+            width: 34,
+            height: 34,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.lemon,
+            decoration: const BoxDecoration(
+              color: AppColors.seal,
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.ink, width: 2),
             ),
-            child: const Text(
+            child: Text(
               '24',
-              style: TextStyle(
+              style: AppText.serif.copyWith(
                 fontSize: 14,
-                fontWeight: FontWeight.w900,
-                color: AppColors.ink,
+                color: AppColors.paper,
               ),
             ),
           ),

@@ -8,24 +8,10 @@ import 'package:flutter/scheduler.dart' show Ticker;
 
 import '../../core/app_services.dart';
 import '../../ui/theme/app_theme.dart';
-import '../../ui/widgets/chunky.dart';
+import '../../ui/widgets/paper.dart';
 import '../game_clock.dart';
 import '../game_definition.dart';
 import 'queens_logic.dart';
-
-/// 9 种柔和区域底色，彼此区分明显且衬托深墨色皇冠与描边。
-const _regionPalette = <Color>[
-  Color(0xFFFFE57F),
-  Color(0xFF9BE7C8),
-  Color(0xFF9AD9FF),
-  Color(0xFFCBB9FF),
-  Color(0xFFFFB8D2),
-  Color(0xFFFFAB94),
-  Color(0xFFC4EA8C),
-  Color(0xFFA6EBE8),
-  Color(0xFFFFCF96),
-  Color(0xFFE7C6FF),
-];
 
 class QueensGameView extends StatefulWidget {
   const QueensGameView({super.key, required this.session});
@@ -332,103 +318,82 @@ class _QueensGameViewState extends State<QueensGameView>
   }
 
   String get _status {
-    if (_puzzle.solved) return '全部就位！';
+    if (_puzzle.solved) return '全部就位';
     if (_picking) return '点一格，揭晓并锁定它是皇冠还是 ×';
-    if (_puzzle.conflicts.isNotEmpty) return '红框皇冠存在同行、同列、同区或相邻冲突';
+    if (_puzzle.conflicts.isNotEmpty) return '红框里的皇冠同行、同列、同区或挨着了';
     return '单击或滑动切换 ×，双击放置皇冠';
   }
 
   @override
   Widget build(BuildContext context) {
     final p = _puzzle;
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          StatBar(
-            children: [
-              GameClockPill(clock: _clock),
-              StatPill(
-                icon: Icons.workspace_premium_rounded,
-                label: '皇冠',
-                value: '${p.crownCount}/${p.size}',
-                color: p.solved
-                    ? AppColors.lemon
-                    : p.conflicts.isNotEmpty
-                    ? AppColors.coral
-                    : AppColors.paper,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: Center(
-              child: LayoutBuilder(
-                builder: (context, c) {
-                  const pad = 6.0;
-                  final side = min(c.maxWidth, c.maxHeight);
-                  final inner = side - pad * 2;
-                  final cell = inner / p.size;
-                  return RepaintBoundary(
-                    child: Container(
-                      width: side,
-                      height: side,
-                      padding: const EdgeInsets.all(pad - AppDims.border),
-                      decoration: chunkyDecoration(
-                        color: AppColors.ink,
-                        radius: 20,
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: GestureDetector(
-                          key: const ValueKey('queens-board'),
-                          behavior: HitTestBehavior.opaque,
-                          dragStartBehavior: DragStartBehavior.down,
-                          onPanDown: (d) => _onPanDown(d, cell),
-                          onPanUpdate: (d) => _onPanUpdate(d, cell),
-                          onPanEnd: (_) => _onPanEnd(),
-                          onPanCancel: _onPanCancel,
-                          onTapUp: (d) => _onTapUp(d, cell),
-                          child: CustomPaint(
-                            size: Size.square(inner),
-                            painter: _QueensBoardPainter(
-                              puzzle: p,
-                              picking: _picking,
-                              anim: _anim,
-                            ),
+    return Column(
+      children: [
+        StatBar(
+          children: [
+            GameClockPill(clock: _clock),
+            StatPill(
+              label: '皇冠',
+              value: '${p.crownCount}/${p.size}',
+              accent: p.solved || p.conflicts.isNotEmpty,
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Expanded(
+          child: Center(
+            child: LayoutBuilder(
+              builder: (context, c) {
+                const pad = 4.0;
+                final side = min(c.maxWidth, c.maxHeight);
+                final inner = side - pad * 2;
+                final cell = inner / p.size;
+                return RepaintBoundary(
+                  child: Container(
+                    width: side,
+                    height: side,
+                    padding: const EdgeInsets.all(pad),
+                    decoration: paperDecoration(
+                      color: AppColors.ink,
+                      borderColor: null,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(7),
+                      child: GestureDetector(
+                        key: const ValueKey('queens-board'),
+                        behavior: HitTestBehavior.opaque,
+                        dragStartBehavior: DragStartBehavior.down,
+                        onPanDown: (d) => _onPanDown(d, cell),
+                        onPanUpdate: (d) => _onPanUpdate(d, cell),
+                        onPanEnd: (_) => _onPanEnd(),
+                        onPanCancel: _onPanCancel,
+                        onTapUp: (d) => _onTapUp(d, cell),
+                        child: CustomPaint(
+                          size: Size.square(inner),
+                          painter: _QueensBoardPainter(
+                            puzzle: p,
+                            picking: _picking,
+                            anim: _anim,
                           ),
                         ),
                       ),
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              HintButton(
-                left: p.hintsLeft,
-                picking: _picking,
-                enabled: !p.solved && (_picking || p.hintsLeft > 0),
-                onTap: _toggleHintMode,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  _status,
-                  style: AppText.caption.copyWith(
-                    color: _picking || p.conflicts.isNotEmpty
-                        ? AppColors.ink
-                        : AppColors.inkSoft,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 12),
+        HintRow(
+          left: p.hintsLeft,
+          picking: _picking,
+          enabled: !p.solved && (_picking || p.hintsLeft > 0),
+          onTap: _toggleHintMode,
+          status: _status,
+          strong: p.conflicts.isNotEmpty,
+        ),
+      ],
     );
   }
 }
@@ -527,7 +492,7 @@ class _QueensBoardPainter extends CustomPainter {
     for (var i = 0; i < n * n; i++) {
       final r = i ~/ n, c = i % n;
       final rect = Rect.fromLTWH(c * cell, r * cell, cell, cell);
-      fill.color = _regionPalette[puzzle.regions[i] % _regionPalette.length];
+      fill.color = AppColors.tints[puzzle.regions[i] % AppColors.tints.length];
       canvas.drawRect(rect, fill);
       if (_conflicts.contains(i)) {
         // 新出现的冲突淡入
@@ -548,7 +513,7 @@ class _QueensBoardPainter extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = max(1.6, cell * 0.06)
-            ..color = _coralDeep.withValues(alpha: t),
+            ..color = AppColors.seal.withValues(alpha: t),
         );
       }
       if (_solved && _marks[i] == QueenMark.crown) {
@@ -644,7 +609,7 @@ class _QueensBoardPainter extends CustomPainter {
             canvas,
             center,
             cell,
-            scale: 0.45 + 0.55 * Curves.easeOutBack.transform(t),
+            scale: 0.6 + 0.4 * Curves.easeOutCubic.transform(t),
             alpha: t * crossAlpha,
             locked: _hinted.contains(i),
           );
@@ -671,13 +636,13 @@ class _QueensBoardPainter extends CustomPainter {
               );
             }
           }
-          // 入场：从小弹大（略微过冲）并轻轻落下
+          // 入场：放大并轻轻落下
           final drop = (1 - Curves.easeOut.transform(t)) * -cell * 0.14;
           _drawCrown(
             canvas,
             center + Offset(0, drop + lift),
             cell,
-            scale: Curves.easeOutBack.transform(t),
+            scale: 0.7 + 0.3 * Curves.easeOutCubic.transform(t),
             rotation: rotation,
             conflict: _conflicts.contains(i),
           );
@@ -712,12 +677,10 @@ class _QueensBoardPainter extends CustomPainter {
     canvas.drawLine(c + Offset(d, -d), c + Offset(-d, d), paint);
   }
 
-  static const _gold = Color(0xFFFFD23F);
-  static const _goldDeep = Color(0xFFFFA928);
-  static const _coralDeep = Color(0xFFE8664D);
+  static const _goldDeep = Color(0xFFC99520);
 
   /// 皇冠：金色冠身 + 深一号的冠带，三个尖顶各一颗珍珠，冠带中间一颗红宝石；
-  /// 墨色描边和下方的实色投影与整体的粗描边风格一致。冲突时变成珊瑚红。
+  /// 墨色描边。冲突时变成红色。
   static void _drawCrown(
     Canvas canvas,
     Offset c,
@@ -761,16 +724,10 @@ class _QueensBoardPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..color = AppColors.ink;
 
-    // 实色投影
-    final shadow = Paint()..color = AppColors.ink;
-    final drop = Offset(0, 0.08 * s);
-    canvas.drawPath(body.shift(drop), shadow);
-    canvas.drawRRect(band.shift(drop), shadow);
-    for (final pearl in pearls) {
-      canvas.drawCircle(pearl + drop, pearlR, shadow);
-    }
-
-    canvas.drawPath(body, Paint()..color = conflict ? AppColors.coral : _gold);
+    canvas.drawPath(
+      body,
+      Paint()..color = conflict ? AppColors.coral : AppColors.lemon,
+    );
     canvas.drawPath(body, outline);
     // 冠身高光
     canvas.drawLine(
@@ -781,7 +738,10 @@ class _QueensBoardPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..color = Colors.white.withValues(alpha: 0.85),
     );
-    canvas.drawRRect(band, Paint()..color = conflict ? _coralDeep : _goldDeep);
+    canvas.drawRRect(
+      band,
+      Paint()..color = conflict ? AppColors.seal : _goldDeep,
+    );
     canvas.drawRRect(band, outline);
     for (final pearl in pearls) {
       canvas.drawCircle(pearl, pearlR, Paint()..color = AppColors.paper);
@@ -797,7 +757,7 @@ class _QueensBoardPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       gem,
-      Paint()..color = conflict ? AppColors.paper : AppColors.coral,
+      Paint()..color = conflict ? AppColors.paper : AppColors.seal,
     );
     canvas.drawPath(gem, outline..strokeWidth = max(1.0, 0.05 * s));
     canvas.restore();
@@ -838,9 +798,8 @@ class QueensCover extends StatelessWidget {
           ..toggleCross(5);
     return Container(
       color: AppColors.ink,
-      padding: const EdgeInsets.all(6),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(9),
+      padding: const EdgeInsets.all(3),
+      child: ClipRect(
         child: CustomPaint(
           painter: _QueensBoardPainter(puzzle: puzzle, picking: false),
         ),

@@ -1,5 +1,4 @@
 import '../core/data/models/score_kind.dart';
-import '../ui/theme/app_theme.dart';
 import 'circuit/circuit_page.dart';
 import 'codebreaker/codebreaker_page.dart';
 import 'game_definition.dart';
@@ -16,9 +15,8 @@ final List<GameDefinition> gameRegistry = [
   GameDefinition(
     id: 'circuit',
     title: '回路',
-    tagline: '旋转导线，点亮每一盏灯',
+    tagline: '转导线，接通整块电路',
     category: GameCategory.puzzle,
-    color: AppColors.mint,
     scoreKind: ScoreKind.timeMs,
     modes: const [
       // 模式 ID 会作为存储键：5×5/6×6/7×7 沿用最早的 ID，保留历史纪录
@@ -31,12 +29,10 @@ final List<GameDefinition> gameRegistry = [
       GameMode(id: 'size10', label: '10×10', description: '大师'),
     ],
     rules: const [
-      '中央的闪电是电源，每个格子里都是一段导线。',
-      '点击格子可将导线顺时针旋转 90°。',
-      '让所有导线首尾相接、全部通电（变成黄色）即可过关。',
-      '每局电路随机生成，并且只有唯一一种正确接法，可以完全靠推理解开。',
-      '卡住时可以用「提示」：每局 3 次，点选一块格子，它会被转到正确方向并锁定。',
-      '用时越短成绩越好；使用过提示的对局不计入最佳纪录。',
+      '点格子，导线顺时针转 90°。',
+      '从中央的闪电出发，让所有导线首尾相接、全部通电（变黄）就过关。',
+      '每局只有一种接法，可以完全靠推理解开。',
+      '提示每局 3 次：点一块格子，把它转到正确方向并锁定。用过提示的对局不计最佳。',
     ],
     builder: (context, session) => CircuitGame(session: session),
     coverBuilder: (context) => const CircuitCover(),
@@ -44,30 +40,25 @@ final List<GameDefinition> gameRegistry = [
   GameDefinition(
     id: 'codebreaker',
     title: '密码锁',
-    tagline: '根据线索，推理出保险箱密码',
+    tagline: '猜一次，得一条线索',
     category: GameCategory.decode,
-    color: AppColors.lavender,
     scoreKind: ScoreKind.attempts,
     modes: const [
       // 每档大约难 3~7 倍（按可能的密码组合数计）；easy/normal/hard6 沿用旧 ID
       GameMode(id: 'easy', label: '入门', description: '3 位 · 数字 1–6 · 不重复'),
       GameMode(id: 'lv2', label: '简单', description: '4 位 · 数字 1–6 · 不重复'),
-      GameMode(id: 'lv3', label: '进阶', description: '4 位 · 数字 1–8 · 不重复'),
-      GameMode(id: 'normal', label: '普通', description: '4 位 · 数字 0–9 · 不重复'),
+      GameMode(id: 'lv3', label: '普通', description: '4 位 · 数字 1–8 · 不重复'),
+      GameMode(id: 'normal', label: '进阶', description: '4 位 · 数字 0–9 · 不重复'),
       GameMode(id: 'lv5', label: '困难', description: '5 位 · 数字 0–9 · 不重复'),
       GameMode(id: 'lv6', label: '专家', description: '6 位 · 数字 0–9 · 不重复'),
       GameMode(id: 'hard6', label: '大师', description: '6 位 · 数字 0–9 · 可重复'),
     ],
     rules: const [
-      '保险箱有一个隐藏的数字密码，猜中它就能开锁，不限次数。',
-      '点选下方的格子决定填哪一位，输入一组数字后点击「试开」，右侧会出现两个圆点和数字：',
-      '绿点「位置对」：有几个数字猜对了，而且位置也对。',
-      '黄点「数字对」：有几个数字在密码里，但位置不对。',
-      '例如密码是 1 2 3，你猜 1 3 5：1 的位置对，3 在密码里但位置不对，'
-          '5 不在密码里，所以显示绿点 1、黄点 1。',
-      '提示只告诉你数量，不告诉你是哪一位，需要结合多次结果推理。',
-      '长按数字键可以把它标记为“已排除”，帮你整理思路。',
-      '试开次数越少，成绩越好。',
+      '猜出隐藏的数字密码，次数不限，越少越好。',
+      '点下方的格子选位置，输入数字后点「试开」。',
+      '● 位置对：数字对、位置也对的个数。○ 数字对：数字在密码里、但位置不对的个数。',
+      '例：密码 1 2 3，猜 1 3 5，得 ● 1、○ 1。线索只给个数，不说是哪一位。',
+      '长按数字键可以标成「已排除」。',
     ],
     builder: (context, session) => CodeBreakerGameView(session: session),
     coverBuilder: (context) => const CodeBreakerCover(),
@@ -75,9 +66,8 @@ final List<GameDefinition> gameRegistry = [
   GameDefinition(
     id: 'memory',
     title: '翻翻乐',
-    tagline: '翻开卡牌，找出所有相同的一对',
+    tagline: '记住每张牌的位置',
     category: GameCategory.casual,
-    color: AppColors.pink,
     scoreKind: ScoreKind.moves,
     modes: const [
       GameMode(id: 'easy', label: '12 张', description: '轻松 · 6 对卡牌'),
@@ -87,21 +77,15 @@ final List<GameDefinition> gameRegistry = [
       GameMode(id: 'hard', label: '30 张', description: '挑战 · 15 对卡牌'),
       GameMode(id: 'm36', label: '36 张', description: '大师 · 18 对卡牌'),
     ],
-    rules: const [
-      '每次翻开两张卡牌。',
-      '图案相同则配对成功并保持翻开，不同则会自动盖回。',
-      '连续配对成功可以触发连击。',
-      '找出全部配对即可过关，翻牌步数越少成绩越好。',
-    ],
+    rules: const ['每次翻两张，相同就留下，不同会自动盖回。', '连续配对算连击。', '全部配完过关，翻牌步数越少越好。'],
     builder: (context, session) => MemoryGameView(session: session),
     coverBuilder: (context) => const MemoryCover(),
   ),
   GameDefinition(
     id: 'schulte',
     title: '舒尔特方格',
-    tagline: '按顺序找出数字，练专注和眼力',
+    tagline: '从 1 点到最后一个',
     category: GameCategory.focus,
-    color: AppColors.sky,
     scoreKind: ScoreKind.preciseTimeMs,
     modes: const [
       GameMode(id: 's3', label: '3×3', description: '入门'),
@@ -113,10 +97,9 @@ final List<GameDefinition> gameRegistry = [
       GameMode(id: 'shuf', label: '洗牌', description: '5×5 · 每点对一个就重新排列'),
     ],
     rules: const [
-      '方格里打乱排着 1 到 N² 的数字，按从小到大的顺序依次点出来。',
-      '顶部「下一个」是该点的数字；点错一次加 1 秒。',
-      '「倒序」从最大的数字点到 1；「洗牌」每点对一个，整张表都会重新排列。',
-      '用时越短越好。练习时眼睛尽量盯住方格中央，用余光找数字。',
+      '按从小到大的顺序点出所有数字，点错一次加 1 秒。',
+      '「倒序」从最大点到 1；「洗牌」每点对一个，整张表重新排列。',
+      '练习时盯住中央，用余光找数字。',
     ],
     builder: (context, session) => SchulteGameView(session: session),
     coverBuilder: (context) => const SchulteCover(),
@@ -124,9 +107,8 @@ final List<GameDefinition> gameRegistry = [
   GameDefinition(
     id: 'onestroke',
     title: '一笔画',
-    tagline: '一笔走遍所有格子，不重复不回头',
+    tagline: '不抬手，走完所有格子',
     category: GameCategory.puzzle,
-    color: AppColors.lemon,
     scoreKind: ScoreKind.timeMs,
     modes: const [
       GameMode(id: 'o4', label: '4×4', description: '入门'),
@@ -137,12 +119,9 @@ final List<GameDefinition> gameRegistry = [
       GameMode(id: 'o9', label: '9×9', description: '大师'),
     ],
     rules: const [
-      '从带圆点的起点出发，手指拖动，一笔走遍所有白色格子。',
-      '只能上下左右走，每个格子只能经过一次；深色格子是障碍。',
-      '往回拖可以退回；点路径上的任意一格，可以从那里重新画。',
-      '卡住时可以用「提示」：每局 3 次，点选一个格子，显示路线在这格从哪边来、往哪边去。'
-          '答案可能不止一种，提示会按同一种固定的走法给出。',
-      '每道题都一定有解，用时越短越好；使用过提示的对局不计入最佳纪录。',
+      '从圆点出发，拖动手指走遍所有空白格，每格只经过一次；深色格是障碍。',
+      '往回拖可以退回；点路径上任意一格，从那里重画。',
+      '提示每局 3 次：点一格，显示路线在这格的来去方向。答案可能不止一种，提示按其中固定的一种给出。用过提示的对局不计最佳。',
     ],
     builder: (context, session) => OneStrokeGameView(session: session),
     coverBuilder: (context) => const OneStrokeCover(),
@@ -150,9 +129,8 @@ final List<GameDefinition> gameRegistry = [
   GameDefinition(
     id: 'twentyfour',
     title: '24点',
-    tagline: '四个数字加减乘除，算出 24',
+    tagline: '四个数，算出 24',
     category: GameCategory.math,
-    color: AppColors.coral,
     scoreKind: ScoreKind.timeMs,
     modes: const [
       GameMode(id: 't1', label: '入门', description: '数字 1–9 · 3 题'),
@@ -162,10 +140,10 @@ final List<GameDefinition> gameRegistry = [
       GameMode(id: 't5', label: '大师', description: '数字 1–13 · 3 题 · 必须用到分数'),
     ],
     rules: const [
-      '每题有 4 个数字，用加、减、乘、除把它们算成 24，每个数字都要用且只能用一次。',
-      '点一个数字、点运算符、再点另一个数字，两张牌会合成计算结果；中间结果可以是分数。',
-      '算错了可以撤销或重置；实在想不出可以看答案，但这局不计入最佳纪录。',
-      '一局有好几题，全部算出的总用时越短越好。',
+      '四个数字各用一次，加减乘除算出 24；中间结果可以是分数。',
+      '点数字、点运算符、再点另一个数字，两张合成一张。',
+      '可以撤销、重置，也可以看答案，但看过答案的对局不计最佳。',
+      '一局有几道题，总用时越短越好。',
     ],
     builder: (context, session) => TwentyFourGameView(session: session),
     coverBuilder: (context) => const TwentyFourCover(),
@@ -173,9 +151,8 @@ final List<GameDefinition> gameRegistry = [
   GameDefinition(
     id: 'queens',
     title: '皇冠',
-    tagline: '每行每列每块色区各放一顶，彼此不相邻',
+    tagline: '每行每列每色区，各放一顶',
     category: GameCategory.decode,
-    color: AppColors.lemon,
     scoreKind: ScoreKind.timeMs,
     modes: const [
       GameMode(id: 'q5', label: '5×5', description: '入门'),
@@ -185,11 +162,10 @@ final List<GameDefinition> gameRegistry = [
       GameMode(id: 'q9', label: '9×9', description: '大师'),
     ],
     rules: const [
-      '棋盘被分成了与边长数量相同的彩色区域。',
-      '每一行、每一列、每一个彩色区域里，都必须有且只有一顶皇冠。',
-      '任意两顶皇冠不能相邻——上下左右和四个斜角都不能挨着。',
-      '单击格子或手指拖动在「空白」与「×（排除）」之间切换；双击格子放置皇冠（点击皇冠可取下）。',
-      '每道题都有唯一解；卡住时可用「提示」（每局 3 次）揭晓并锁定一格，用过提示不计入最佳纪录。',
+      '每行、每列、每块色区，都恰好放一顶皇冠。',
+      '任意两顶皇冠不能挨着，斜角也不行。',
+      '单击或拖动标 ×，双击放皇冠，点皇冠取下。',
+      '每题唯一解。提示每局 3 次，揭晓并锁定一格；用过提示的对局不计最佳。',
     ],
     builder: (context, session) => QueensGameView(session: session),
     coverBuilder: (context) => const QueensCover(),
@@ -197,9 +173,8 @@ final List<GameDefinition> gameRegistry = [
   GameDefinition(
     id: 'shikaku',
     title: '数方',
-    tagline: '按数字大小框出矩形，刚好铺满整张棋盘',
+    tagline: '数字几，矩形就占几格',
     category: GameCategory.math,
-    color: AppColors.mint,
     scoreKind: ScoreKind.timeMs,
     modes: const [
       GameMode(id: 'sk5', label: '5×5', description: '入门'),
@@ -210,10 +185,9 @@ final List<GameDefinition> gameRegistry = [
       GameMode(id: 'sk10', label: '10×10', description: '大师'),
     ],
     rules: const [
-      '把整个棋盘划分成若干互不重叠的矩形（或正方形）。',
-      '每个矩形里必须恰好包含一个数字，且矩形占用的格子总数等于这个数字。',
-      '手指在空白处拖动即可框出矩形；不能与已有矩形重叠，点击已有矩形可将其清除。',
-      '每道题都有唯一解；每局可用 3 次「提示」直接锁定某一格所属的正确矩形，用过提示不计入最佳纪录。',
+      '把棋盘切成矩形，每块恰好含一个数字，面积等于这个数字。',
+      '在空白处拖动框出矩形；点已有矩形清除。',
+      '每题唯一解。提示每局 3 次，锁定某格所属的矩形；用过提示的对局不计最佳。',
     ],
     builder: (context, session) => ShikakuGameView(session: session),
     coverBuilder: (context) => const ShikakuCover(),
@@ -221,9 +195,8 @@ final List<GameDefinition> gameRegistry = [
   GameDefinition(
     id: 'lightsout',
     title: '电灯',
-    tagline: '牵一发动全身，点亮每一盏电灯',
+    tagline: '按一下，十字一起翻',
     category: GameCategory.casual,
-    color: AppColors.sky,
     scoreKind: ScoreKind.moves,
     modes: const [
       GameMode(id: 'lo3', label: '3×3', description: '入门 · 最少 2–3 步'),
@@ -234,9 +207,9 @@ final List<GameDefinition> gameRegistry = [
       GameMode(id: 'lo6', label: '6×6', description: '大师 · 最少 10–16 步'),
     ],
     rules: const [
-      '点击任意一格，会同时切换它自己与上下左右相邻格的电灯开关（灭变亮、亮变灭）。',
-      '把棋盘上所有电灯全部点亮即可过关，步数越少成绩越好。',
-      '每局初始局面都保证有解；卡住时可用「提示」（每局 3 次）标出当前最少步数解法中的一步，用过提示不计入最佳纪录。',
+      '点一格，它和上下左右四格一起切换亮灭。',
+      '全部点亮过关，步数越少越好。',
+      '每局都有解。提示每局 3 次，标出最短解法里的一步；用过提示的对局不计最佳。',
     ],
     builder: (context, session) => LightsOutGameView(session: session),
     coverBuilder: (context) => const LightsOutCover(),

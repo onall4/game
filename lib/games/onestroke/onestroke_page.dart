@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_services.dart';
 import '../../ui/theme/app_theme.dart';
-import '../../ui/widgets/chunky.dart';
+import '../../ui/widgets/paper.dart';
 import '../game_clock.dart';
 import '../game_definition.dart';
 import 'onestroke_logic.dart';
@@ -223,88 +223,73 @@ class _OneStrokeGameViewState extends State<OneStrokeGameView> {
   @override
   Widget build(BuildContext context) {
     final p = _puzzle;
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          StatBar(
-            children: [
-              GameClockPill(clock: _clock),
-              StatPill(
-                icon: Icons.gesture_rounded,
-                label: '进度',
-                value: '${p.path.length}/${p.openCount}',
-                color: p.completed ? AppColors.lemon : AppColors.paper,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: Center(
-              child: LayoutBuilder(
-                builder: (context, c) {
-                  const pad = 8.0;
-                  final cell = min(
-                    (c.maxWidth - pad * 2) / p.cols,
-                    (c.maxHeight - pad * 2) / p.rows,
-                  );
-                  return RepaintBoundary(
-                    child: Container(
-                      padding: const EdgeInsets.all(pad - AppDims.border),
-                      decoration: chunkyDecoration(
-                        color: AppColors.creamDeep,
-                        radius: 20,
-                      ),
-                      child: GestureDetector(
-                        key: const ValueKey('onestroke-board'),
-                        behavior: HitTestBehavior.opaque,
-                        dragStartBehavior: DragStartBehavior.down,
-                        onPanStart: (d) => _onPanStart(d, cell),
-                        onPanUpdate: (d) => _onPanUpdate(d, cell),
-                        onPanEnd: (_) => _onPanEnd(),
-                        onPanCancel: _onPanEnd,
-                        onTapUp: (d) => _onTapUp(d, cell),
-                        child: CustomPaint(
-                          size: Size(cell * p.cols, cell * p.rows),
-                          painter: _BoardPainter(
-                            cols: p.cols,
-                            rows: p.rows,
-                            walls: p.walls,
-                            start: p.start,
-                            path: p.path,
-                            completed: p.completed,
-                            hints: p.hints,
-                            picking: _picking,
-                          ),
+    return Column(
+      children: [
+        StatBar(
+          children: [
+            GameClockPill(clock: _clock),
+            StatPill(
+              label: '进度',
+              value: '${p.path.length}/${p.openCount}',
+              accent: p.completed,
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Expanded(
+          child: Center(
+            child: LayoutBuilder(
+              builder: (context, c) {
+                const pad = 8.0;
+                final cell = min(
+                  (c.maxWidth - pad * 2) / p.cols,
+                  (c.maxHeight - pad * 2) / p.rows,
+                );
+                return RepaintBoundary(
+                  child: Container(
+                    padding: const EdgeInsets.all(pad),
+                    decoration: paperDecoration(
+                      color: AppColors.creamDeep,
+                      borderColor: null,
+                    ),
+                    child: GestureDetector(
+                      key: const ValueKey('onestroke-board'),
+                      behavior: HitTestBehavior.opaque,
+                      dragStartBehavior: DragStartBehavior.down,
+                      onPanStart: (d) => _onPanStart(d, cell),
+                      onPanUpdate: (d) => _onPanUpdate(d, cell),
+                      onPanEnd: (_) => _onPanEnd(),
+                      onPanCancel: _onPanEnd,
+                      onTapUp: (d) => _onTapUp(d, cell),
+                      child: CustomPaint(
+                        size: Size(cell * p.cols, cell * p.rows),
+                        painter: _BoardPainter(
+                          cols: p.cols,
+                          rows: p.rows,
+                          walls: p.walls,
+                          start: p.start,
+                          path: p.path,
+                          completed: p.completed,
+                          hints: p.hints,
+                          picking: _picking,
                         ),
                       ),
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              HintButton(
-                left: p.hintsLeft,
-                picking: _picking,
-                enabled: !p.completed && (_picking || p.hintsLeft > 0),
-                onTap: _toggleHintMode,
-              ),
-              const SizedBox(width: 12),
-              if (_picking)
-                Expanded(
-                  child: Text(
-                    '答案可能不止一种，提示按同一种固定走法给出。点一个格子看它的走向',
-                    style: AppText.caption.copyWith(color: AppColors.ink),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 12),
+        HintRow(
+          left: p.hintsLeft,
+          picking: _picking,
+          enabled: !p.completed && (_picking || p.hintsLeft > 0),
+          onTap: _toggleHintMode,
+          status: _picking ? '答案可能不止一种，提示按同一种固定走法给出。点一个格子看它的走向' : '',
+        ),
+      ],
     );
   }
 }
@@ -331,14 +316,15 @@ class _BoardPainter extends CustomPainter {
   /// 已提示的格子及参考路线在那里的走向。
   final Map<int, ({int? from, int? to})> hints;
 
-  /// 正在选提示格子：可选的格子描蓝边。
+  /// 正在选提示格子：可选的格子描红边。
   final bool picking;
 
   @override
   void paint(Canvas canvas, Size size) {
     final cell = size.width / cols;
     final gap = max(2.0, cell * 0.07);
-    final radius = Radius.circular(cell * 0.2);
+    final radius = Radius.circular(cell * 0.12);
+    final trail = Color.lerp(AppColors.paper, AppColors.lemon, 0.55)!;
     final visited = path.toSet();
     Offset center(int i) =>
         Offset((i % cols + 0.5) * cell, (i ~/ cols + 0.5) * cell);
@@ -351,7 +337,7 @@ class _BoardPainter extends CustomPainter {
     final pickBorder = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = border.strokeWidth * 2
-      ..color = AppColors.sky;
+      ..color = AppColors.seal;
     for (var i = 0; i < cols * rows; i++) {
       final rect = RRect.fromRectAndRadius(
         Rect.fromLTWH(
@@ -369,7 +355,7 @@ class _BoardPainter extends CustomPainter {
         );
         continue;
       }
-      fill.color = visited.contains(i) ? AppColors.lemon : AppColors.paper;
+      fill.color = visited.contains(i) ? trail : AppColors.paper;
       canvas.drawRRect(rect, fill);
       if (picking && !hints.containsKey(i)) {
         canvas.drawRRect(rect.deflate(border.strokeWidth / 2), pickBorder);
@@ -378,12 +364,12 @@ class _BoardPainter extends CustomPainter {
       }
     }
 
-    // 提示：参考路线在这格的走向，蓝色线段 + 指向前进方向的箭头
+    // 提示：参考路线在这格的走向，朱红线段 + 指向前进方向的箭头
     final hintLine = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = cell * 0.24
       ..strokeCap = StrokeCap.round
-      ..color = AppColors.sky;
+      ..color = AppColors.seal;
     final arrow = Paint()..color = AppColors.ink.withValues(alpha: 0.75);
     for (final MapEntry(key: i, value: (:from, :to)) in hints.entries) {
       final c = center(i);
@@ -394,7 +380,7 @@ class _BoardPainter extends CustomPainter {
       }
       if (to == null) {
         // 路线在这里结束
-        canvas.drawCircle(c, cell * 0.16, Paint()..color = AppColors.sky);
+        canvas.drawCircle(c, cell * 0.16, Paint()..color = AppColors.seal);
         continue;
       }
       final dir = (center(to) - c) / cell;
@@ -456,7 +442,7 @@ class OneStrokeCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.lemon,
+      color: AppColors.creamDeep,
       padding: const EdgeInsets.all(10),
       child: CustomPaint(
         painter: _BoardPainter(

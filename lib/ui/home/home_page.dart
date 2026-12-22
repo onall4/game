@@ -6,8 +6,14 @@ import '../../games/game_registry.dart';
 import '../game/game_page.dart';
 import '../settings/settings_page.dart';
 import '../theme/app_theme.dart';
-import '../widgets/chunky.dart';
+import '../widgets/app_icon.dart';
+import '../widgets/paper.dart';
+import '../widgets/seal.dart';
 
+const _side = 20.0;
+
+/// 首页：一本谜题小册的目录。
+/// 刊头（印章、书名、一行战绩）、分类页签，下面是按编号排列的谜题。
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -16,13 +22,28 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  final _scroll = ScrollController();
   GameCategory? _filter;
 
-  void _open(GameDefinition game) {
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _tapFeedback() {
     AppScope.of(context).haptics.tap();
     AppScope.of(context).sound.play(Sfx.tap);
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => GamePage(game: game)));
+  }
+
+  void _open(Widget page) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+
+  void _select(GameCategory? category) {
+    _tapFeedback();
+    setState(() => _filter = category);
+    _scroll.jumpTo(0);
   }
 
   @override
@@ -38,200 +59,172 @@ class _HomePageState extends State<HomePage> {
         child: ListenableBuilder(
           listenable: Listenable.merge([
             services.records,
-            services.player,
-            services.settings, // 卡片显示上次选择的难度
-            services.progress, // 卡片显示未完成对局标识
+            services.settings, // 每行显示上次选择的难度
+            services.progress, // 每行显示未完成对局标识
           ]),
           builder: (context, _) => CustomScrollView(
+            controller: _scroll,
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                sliver: SliverList.list(
+                padding: const EdgeInsets.fromLTRB(_side, 12, _side, 0),
+                sliver: SliverToBoxAdapter(
+                  child: _Masthead(
+                    services: services,
+                    onSettings: () => _open(const SettingsPage()),
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: _CategoryTabs(selected: _filter, onSelect: _select),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: _side),
+                sliver: SliverList.separated(
+                  itemCount: games.length,
+                  separatorBuilder: (_, _) => const Rule(),
+                  itemBuilder: (context, i) => _GameRow(
+                    game: games[i],
+                    index: gameRegistry.indexOf(games[i]) + 1,
+                    onTap: () {
+                      _tapFeedback();
+                      _open(GamePage(game: games[i]));
+                    },
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 24 + MediaQuery.paddingOf(context).bottom,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 刊头：印章、书名、一行战绩，下面一条墨线。
+class _Masthead extends StatelessWidget {
+  const _Masthead({required this.services, required this.onSettings});
+
+  final AppServices services;
+  final VoidCallback onSettings;
+
+  /// 玩过就是战绩，没玩过就是一句介绍。
+  String get _tally {
+    final records = services.records.all;
+    final plays = records.fold(0, (s, r) => s + r.plays);
+    if (plays == 0) return '${gameRegistry.length} 道谜题，挑一道开始';
+    final minutes = records.fold(0, (s, r) => s + r.totalDurationMs) ~/ 60000;
+    return '已解 $plays 局 · ${minutes < 1 ? '共不到 1 分钟' : '共 $minutes 分钟'}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Row(
+          children: [
+            const Seal(AppMeta.name, size: 50, angle: -0.05),
+            const SizedBox(width: 16),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _Header(nickname: services.player.profile.nickname),
-                    const SizedBox(height: 20),
-                    _StatsBanner(services: services),
-                    const SizedBox(height: 22),
-                    Row(
-                      children: [
-                        Text('全部游戏', style: AppText.title),
-                        const SizedBox(width: 8),
-                        Text('${gameRegistry.length}', style: AppText.caption),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    _CategoryFilter(
-                      selected: _filter,
-                      onSelect: (c) {
-                        services.haptics.tap();
-                        services.sound.play(Sfx.tap);
-                        setState(() => _filter = c);
-                      },
-                    ),
-                    const SizedBox(height: 16),
+                    Text(AppMeta.name, style: AppText.display),
+                    const SizedBox(height: 4),
+                    Text(_tally, style: AppText.caption),
                   ],
                 ),
               ),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                sliver: SliverList.separated(
-                  itemCount: games.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 14),
-                  itemBuilder: (context, i) =>
-                      _GameCard(game: games[i], onTap: () => _open(games[i])),
-                ),
-              ),
-              const SliverPadding(
-                padding: EdgeInsets.fromLTRB(20, 18, 20, 32),
-                sliver: SliverToBoxAdapter(child: _ComingSoon()),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.nickname});
-
-  final String nickname;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 52,
-          height: 52,
-          alignment: Alignment.center,
-          decoration: chunkyDecoration(color: AppColors.lemon, radius: 16),
-          child: const Text(
-            '拾',
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w900,
-              color: AppColors.ink,
             ),
-          ),
+            PlainIconButton(
+              icon: AppIcons.tune,
+              tooltip: '设置',
+              onTap: onSettings,
+            ),
+          ],
         ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('嗨，$nickname', style: AppText.caption),
-              const SizedBox(height: 2),
-              const FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text('今天玩点什么？', maxLines: 1, style: AppText.display),
-              ),
-            ],
-          ),
-        ),
-        ChunkyIconButton(
-          icon: Icons.tune_rounded,
-          tooltip: '设置',
-          onTap: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute<void>(builder: (_) => const SettingsPage())),
-        ),
+        const SizedBox(height: 12),
+        const Rule(color: AppColors.ink, thickness: 2),
       ],
     );
   }
 }
 
-class _StatsBanner extends StatelessWidget {
-  const _StatsBanner({required this.services});
-
-  final AppServices services;
-
-  @override
-  Widget build(BuildContext context) {
-    final records = services.records.all;
-    final plays = records.fold(0, (s, r) => s + r.plays);
-    final minutes = records.fold(0, (s, r) => s + r.totalDurationMs) ~/ 60000;
-
-    return ChunkyBox(
-      color: AppColors.ink,
-      borderColor: AppColors.ink,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      child: Row(
-        children: [
-          _stat('总对局', '$plays'),
-          _divider(),
-          _stat('游戏时长', minutes < 1 ? '<1 分' : '$minutes 分'),
-        ],
-      ),
-    );
-  }
-
-  Widget _stat(String label, String value) => Expanded(
-    child: Column(
-      children: [
-        Text(value, style: AppText.number.copyWith(color: AppColors.lemon)),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: AppText.caption.copyWith(color: const Color(0xFFCFC8DE)),
-        ),
-      ],
-    ),
-  );
-
-  Widget _divider() =>
-      Container(width: 1.5, height: 30, color: const Color(0xFF4A4363));
-}
-
-class _CategoryFilter extends StatelessWidget {
-  const _CategoryFilter({required this.selected, required this.onSelect});
+/// 分类页签；放不下时可左右滑动。
+class _CategoryTabs extends StatelessWidget {
+  const _CategoryTabs({required this.selected, required this.onSelect});
 
   final GameCategory? selected;
   final ValueChanged<GameCategory?> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    final items = <(GameCategory?, String, Color)>[
-      (null, '全部', AppColors.lemon),
-      for (final c in GameCategory.values) (c, c.label, c.color),
-    ];
-    return SizedBox(
-      height: 42,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: items.length,
-        clipBehavior: Clip.none,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (context, i) {
-          final (cat, label, color) = items[i];
-          final active = cat == selected;
-          return Pressable(
-            onTap: () => onSelect(cat),
-            color: active ? color : AppColors.paper,
-            radius: 999,
-            shadow: active ? 3 : 0,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
-            child: Text(
-              label,
-              style: AppText.subtitle.copyWith(
-                fontSize: 14,
-                color: active ? AppColors.ink : AppColors.inkSoft,
-              ),
+    const gap = 22.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 44,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: _side - gap / 2),
+            child: Row(
+              children: [
+                for (final c in <GameCategory?>[null, ...GameCategory.values])
+                  Semantics(
+                    button: true,
+                    selected: c == selected,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => onSelect(c),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: gap / 2,
+                        ),
+                        child: Center(
+                          child: TabLabel(
+                            label: c?.label ?? '全部',
+                            active: c == selected,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
-          );
-        },
-      ),
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: _side),
+          child: Rule(),
+        ),
+      ],
     );
   }
 }
 
-class _GameCard extends StatelessWidget {
-  const _GameCard({required this.game, required this.onTap});
+class _GameRow extends StatelessWidget {
+  const _GameRow({
+    required this.game,
+    required this.index,
+    required this.onTap,
+  });
 
   final GameDefinition game;
+  final int index;
   final VoidCallback onTap;
+
+  static const _coverSize = 64.0;
+
+  /// 各游戏的封面按这个边长设计，这里整体缩放
+  static const _coverArt = 88.0;
 
   @override
   Widget build(BuildContext context) {
@@ -241,151 +234,111 @@ class _GameCard extends StatelessWidget {
     final best = record.mode(mode.id).best;
     final unfinished = services.progress.hasUnfinished(game.id, mode.id);
 
-    return Pressable(
+    return PressableRow(
       onTap: onTap,
       semanticLabel: game.title,
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        children: [
-          Container(
-            width: 92,
-            height: 92,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.ink, width: AppDims.border),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 15.5),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 28,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(
+                  '$index'.padLeft(2, '0'),
+                  style: AppText.serif.copyWith(
+                    fontSize: 13,
+                    color: AppColors.inkFaint,
+                  ),
+                ),
+              ),
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(13.5),
-              child: RepaintBoundary(child: game.coverBuilder(context)),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    TagChip(
-                      label: game.category.label,
-                      color: game.category.color,
-                    ),
-                    if (unfinished) ...[
-                      const SizedBox(width: 6),
-                      const TagChip(label: '进行中', color: AppColors.lemon),
-                    ],
-                    if (record.plays > 0) ...[
-                      const SizedBox(width: 8),
-                      Expanded(
+            _cover(context),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
                         child: Text(
-                          '已玩 ${record.plays} 局',
-                          style: AppText.caption,
-                          textAlign: TextAlign.right,
+                          game.title,
+                          style: AppText.title.copyWith(fontSize: 19),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      if (unfinished) ...[
+                        const SizedBox(width: 8),
+                        const TagChip(label: '未完', color: AppColors.seal),
+                      ],
                     ],
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(game.title, style: AppText.title),
-                const SizedBox(height: 2),
-                Text(
-                  game.tagline,
-                  style: AppText.body.copyWith(fontSize: 13),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.emoji_events_outlined,
-                      size: 15,
-                      color: AppColors.inkSoft,
+                  ),
+                  const SizedBox(height: 3),
+                  _fit(
+                    Text(
+                      game.tagline,
+                      style: AppText.caption.copyWith(fontSize: 13),
                     ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        best == null
-                            ? '${mode.label} · 还没有纪录'
-                            : '${mode.label} · 最佳 ${game.scoreKind.format(best)}',
-                        style: AppText.caption,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                  ),
+                  const SizedBox(height: 4),
+                  _fit(
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${game.category.label} · ${mode.label}',
+                          style: AppText.caption,
+                        ),
+                        if (best != null) ...[
+                          const SizedBox(width: 10),
+                          const Text('最佳', style: AppText.caption),
+                          const SizedBox(width: 4),
+                          Text(
+                            game.scoreKind.format(best),
+                            style: AppText.number.copyWith(fontSize: 12),
+                          ),
+                        ],
+                      ],
                     ),
-                    Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: game.color,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.ink, width: 2),
-                      ),
-                      child: const Icon(
-                        Icons.play_arrow_rounded,
-                        size: 18,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ComingSoon extends StatelessWidget {
-  const _ComingSoon();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _DashedBorderPainter(),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
-        child: Column(
-          children: [
-            const Icon(Icons.auto_awesome_rounded, color: AppColors.inkSoft),
-            const SizedBox(height: 6),
-            Text(
-              '更多小游戏正在路上…',
-              style: AppText.subtitle.copyWith(color: AppColors.inkSoft),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
       ),
     );
   }
-}
 
-class _DashedBorderPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rrect = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      const Radius.circular(AppDims.radius),
-    );
-    final path = Path()..addRRect(rrect);
-    final paint = Paint()
-      ..color = AppColors.inkFaint
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2;
-    for (final metric in path.computeMetrics()) {
-      var d = 0.0;
-      while (d < metric.length) {
-        canvas.drawPath(metric.extractPath(d, d + 8), paint);
-        d += 14;
-      }
-    }
-  }
+  Widget _fit(Widget child) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: child,
+  );
 
-  @override
-  bool shouldRepaint(_DashedBorderPainter oldDelegate) => false;
+  Widget _cover(BuildContext context) => DecoratedBox(
+    position: DecorationPosition.foreground,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: AppColors.ink),
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: SizedBox.square(
+        dimension: _coverSize,
+        child: MediaQuery.withNoTextScaling(
+          child: FittedBox(
+            child: SizedBox.square(
+              dimension: _coverArt,
+              child: RepaintBoundary(child: game.coverBuilder(context)),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

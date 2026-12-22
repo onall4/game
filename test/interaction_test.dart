@@ -3,7 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game/app.dart';
 import 'package:game/core/app_services.dart';
 import 'package:game/core/storage/key_value_store.dart';
-import 'package:game/ui/widgets/chunky.dart';
+import 'package:game/ui/widgets/app_icon.dart';
+import 'package:game/ui/widgets/paper.dart';
 
 Future<void> _openGame(WidgetTester tester, String title) async {
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
@@ -15,6 +16,9 @@ Future<void> _openGame(WidgetTester tester, String title) async {
   await tester.tap(find.text(title));
   await tester.pumpAndSettle();
 }
+
+Finder _icon(AppIcons icon) =>
+    find.byWidgetPredicate((w) => w is AppIcon && w.icon == icon);
 
 Finder _tiles() => find.descendant(
   of: find.byType(GridView),
@@ -38,7 +42,7 @@ void main() {
   testWidgets('回路提示：选一块格子，转正并锁定；每局 3 次', (tester) async {
     await _openGame(tester, '回路');
     expect(find.text('提示 3'), findsOneWidget);
-    expect(find.byIcon(Icons.lock_rounded), findsNothing);
+    expect(_icon(AppIcons.lock), findsNothing);
 
     for (var used = 1; used <= 3; used++) {
       await tester.tap(find.text('提示 ${4 - used}'));
@@ -48,11 +52,11 @@ void main() {
 
       await tester.tap(_tiles().at(used - 1));
       await tester.pumpAndSettle();
-      if (find.text('挑战成功！').evaluate().isNotEmpty) return; // 极小概率提示后正好通关
-      expect(find.byIcon(Icons.lock_rounded), findsNWidgets(used));
+      if (find.text('下滑收起').evaluate().isNotEmpty) return; // 极小概率提示后正好通关
+      expect(_icon(AppIcons.lock), findsNWidgets(used));
     }
     expect(find.text('提示 0'), findsOneWidget);
-    expect(find.text('点击格子旋转导线'), findsOneWidget);
+    expect(find.text('点格子旋转导线'), findsOneWidget);
 
     // 被提示锁定的格子不能再转：旋转次数不变
     Finder rotations() => find.descendant(
@@ -105,7 +109,7 @@ void main() {
     );
 
     // 删除：当前位为空时，删掉左边最近的数字
-    await tester.tap(find.byIcon(Icons.backspace_outlined));
+    await tester.tap(_icon(AppIcons.backspace));
     await tester.pumpAndSettle();
     expect(slotHas(0, '3'), findsNothing);
     expect(slotHas(2, '4'), findsOneWidget);

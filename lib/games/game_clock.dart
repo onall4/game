@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../core/data/models/score_kind.dart';
-import '../ui/widgets/chunky.dart';
+import '../ui/widgets/paper.dart';
 
 /// 游戏计时器：应用切到后台、页面转场或弹出面板时自动暂停。
 ///
@@ -140,11 +140,8 @@ class GameClockPill extends StatelessWidget {
     return RepaintBoundary(
       child: ListenableBuilder(
         listenable: clock,
-        builder: (_, _) => StatPill(
-          icon: Icons.timer_outlined,
-          label: '用时',
-          value: format(clock.elapsedMs + extraMs),
-        ),
+        builder: (_, _) =>
+            StatPill(label: '用时', value: format(clock.elapsedMs + extraMs)),
       ),
     );
   }

@@ -1,4 +1,4 @@
-# 拾趣 · 小游戏合集
+# 拾趣谜盒 · 小游戏合集
 
 基于 Flutter 的移动端小游戏合集，同时支持 iOS 与 Android（附带 Web 预览）。
 目前收录 9 款游戏，数据保存在本地，并已为后续接入服务器预留接口。
@@ -65,7 +65,9 @@ lib/
 │                                 每个游戏：*_logic.dart（纯逻辑）+ *_page.dart（界面）
 └── ui/                           首页、游戏外壳、结算页、设置页、主题与通用组件
 assets/sounds/                    音效文件（由 tool/gen_sounds.dart 合成）
+assets/fonts/                     标题宋体（思源宋体子集，OFL 授权；标题等宋体文字有新字时用 tool/subset_font.py 重新生成）
 tool/gen_sounds.dart              合成全部音效：dart run tool/gen_sounds.dart
+tool/make_icons.py                由 tool/brand/avatar.png 生成各平台应用图标
 ```
 
 ## 新增一个小游戏
@@ -74,7 +76,7 @@ tool/gen_sounds.dart              合成全部音效：dart run tool/gen_sounds.
    界面在一局结束时调用 `session.onFinish(GameFinish(...))`；
    开新局时用 `session.createRandom()` 生成开局（洗牌用 `shuffleWith`），种子才能复现同一局；
    操作时用 `AppScope.of(context).sound.play(Sfx.xxx)` 播放音效（通关音效由外壳统一播放）。
-2. 在 `lib/games/game_registry.dart` 中追加一个 `GameDefinition`（id、标题、分类、配色、模式、规则、封面）。
+2. 在 `lib/games/game_registry.dart` 中追加一个 `GameDefinition`（id、标题、分类、模式、规则、封面）。
 
 外壳会自动处理：难度切换、规则弹窗、重开、种子、成绩记录、结算页和首页统计。
 

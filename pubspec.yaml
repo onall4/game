@@ -21,3 +21,10 @@ flutter:
   uses-material-design: true
   assets:
     - assets/sounds/
+    - assets/fonts/OFL.txt
+  fonts:
+    # 标题用宋体（思源宋体的子集，见 tool/subset_font.py）
+    - family: ShiquSerif
+      fonts:
+        - asset: assets/fonts/ShiquSerif.ttf
+          weight: 700

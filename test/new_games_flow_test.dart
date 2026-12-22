@@ -7,6 +7,7 @@ import 'package:game/core/storage/key_value_store.dart';
 import 'package:game/games/onestroke/onestroke_logic.dart';
 import 'package:game/games/twentyfour/twentyfour_logic.dart';
 import 'package:game/ui/theme/app_theme.dart';
+import 'package:game/ui/widgets/paper.dart';
 
 Future<AppServices> _pumpApp(WidgetTester tester) async {
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
@@ -37,7 +38,7 @@ Future<void> _back(WidgetTester tester) async {
 
 String _statValue(WidgetTester tester, String label) {
   final texts = find.descendant(
-    of: find.ancestor(of: find.text(label), matching: find.byType(Row)).first,
+    of: find.widgetWithText(StatPill, label),
     matching: find.byType(Text),
   );
   return tester.widgetList<Text>(texts).last.data!;
@@ -76,8 +77,9 @@ void main() {
         expect(tileColor(1), AppColors.paper, reason: '闪过之后恢复统一外观，不留标记');
       }
     }
+    await tester.pump(const Duration(milliseconds: 500)); // 完成后稍等才弹出成绩
     await tester.pumpAndSettle();
-    expect(find.text('挑战成功！'), findsOneWidget);
+    expect(find.text('下滑收起'), findsOneWidget);
     expect(find.text('1 次 · +1 秒'), findsOneWidget);
     final best = services.records
         .recordOf('schulte', ScoreKind.preciseTimeMs)
@@ -118,8 +120,9 @@ void main() {
       await tester.pump();
     }
     await gesture.up();
+    await tester.pump(const Duration(milliseconds: 500)); // 完成后稍等才弹出成绩
     await tester.pumpAndSettle();
-    expect(find.text('挑战成功！'), findsOneWidget);
+    expect(find.text('下滑收起'), findsOneWidget);
     expect(services.records.recordOf('onestroke', ScoreKind.timeMs).plays, 1);
   });
 
@@ -158,9 +161,10 @@ void main() {
       await tester.tapAt(center(i));
       await tester.pump();
     }
+    await tester.pump(const Duration(milliseconds: 500)); // 完成后稍等才弹出成绩
     await tester.pumpAndSettle();
-    expect(find.text('挑战成功！'), findsOneWidget);
-    expect(find.text('本局使用了提示，不计入最佳纪录'), findsOneWidget);
+    expect(find.text('下滑收起'), findsOneWidget);
+    expect(find.text('用了提示，不计入最佳纪录'), findsOneWidget);
     final record = services.records.recordOf('onestroke', ScoreKind.timeMs);
     expect(record.plays, 1);
     expect(record.mode('o4').best, isNull);
@@ -221,7 +225,7 @@ void main() {
         selected = b;
       }
     }
-    expect(find.text('挑战成功！'), findsOneWidget);
+    expect(find.text('下滑收起'), findsOneWidget);
     expect(services.records.recordOf('twentyfour', ScoreKind.timeMs).plays, 1);
   });
 

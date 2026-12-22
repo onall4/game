@@ -244,8 +244,9 @@ void main() {
         await tester.tapAt(pos);
         await tester.pump(const Duration(milliseconds: 450));
       }
+      await tester.pump(const Duration(milliseconds: 500)); // 完成后稍等才弹出成绩
       await tester.pumpAndSettle();
-      expect(find.text('挑战成功！'), findsOneWidget);
+      expect(find.text('下滑收起'), findsOneWidget);
       expect(services.records.recordOf('queens', ScoreKind.timeMs).plays, 1);
     });
 
@@ -283,8 +284,9 @@ void main() {
         await g.up();
         await tester.pump();
       }
+      await tester.pump(const Duration(milliseconds: 500)); // 完成后稍等才弹出成绩
       await tester.pumpAndSettle();
-      expect(find.text('挑战成功！'), findsOneWidget);
+      expect(find.text('下滑收起'), findsOneWidget);
       expect(services.records.recordOf('shikaku', ScoreKind.timeMs).plays, 1);
     });
 
@@ -303,8 +305,9 @@ void main() {
         await tester.tap(find.byKey(ValueKey('lamp-$cell')));
         await tester.pump();
       }
+      await tester.pump(const Duration(milliseconds: 500)); // 完成后稍等才弹出成绩
       await tester.pumpAndSettle();
-      expect(find.text('挑战成功！'), findsOneWidget);
+      expect(find.text('下滑收起'), findsOneWidget);
       expect(services.records.recordOf('lightsout', ScoreKind.moves).plays, 1);
     });
   });

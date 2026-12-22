@@ -10,7 +10,7 @@ import 'package:game/core/data/repositories/progress_repository.dart';
 import 'package:game/games/circuit/circuit_logic.dart';
 import 'package:game/games/seed.dart';
 import 'package:game/games/game_registry.dart';
-import 'package:game/ui/widgets/chunky.dart';
+import 'package:game/ui/widgets/paper.dart';
 
 void main() {
   Future<AppServices> pumpApp(
@@ -42,14 +42,14 @@ void main() {
 
   testWidgets('首页展示全部游戏，且不展示胜场统计', (tester) async {
     final services = await pumpApp(tester);
-    expect(find.text('今天玩点什么？'), findsOneWidget);
+    expect(find.text('${gameRegistry.length} 道谜题，挑一道开始'), findsOneWidget);
     expect(find.text('胜利'), findsNothing);
     for (final g in gameRegistry) {
       await showOnHome(tester, g.title);
       expect(find.text(g.title), findsOneWidget);
     }
 
-    // 有无「进行中」标签时，卡片右上角的「已玩 n 局」都能严格右对齐
+    // 玩过之后，刊头显示战绩，对应的行显示最佳纪录与未完标签
     await services.records.recordResult(
       GameResult(
         gameId: 'circuit',
@@ -75,14 +75,13 @@ void main() {
       -200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 400));
     await tester.pumpAndSettle();
-    expect(find.text('进行中'), findsOneWidget);
-    final playsRects = tester
-        .widgetList<Text>(find.text('已玩 1 局'))
-        .map((w) => tester.getRect(find.byWidget(w)))
-        .toList();
-    expect(playsRects.length, 2);
-    expect(playsRects[0].right, closeTo(playsRects[1].right, 0.5));
+    expect(find.text('未完'), findsOneWidget);
+    expect(find.text('已解 2 局 · 共不到 1 分钟'), findsOneWidget);
+    expect(find.text('最佳'), findsNWidgets(2));
+    expect(find.text('00:01'), findsOneWidget);
+    expect(find.text('3 次'), findsOneWidget);
   });
 
   for (final game in gameRegistry) {
@@ -112,7 +111,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byTooltip('重新开始'), findsNothing, reason: '已回到首页');
       // 首页卡片跟随上次选择的难度
-      expect(find.text('${game.modes.last.label} · 还没有纪录'), findsOneWidget);
+      expect(
+        find.text('${game.category.label} · ${game.modes.last.label}'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('「${game.title}」在窄屏 + 大字体下各难度都不溢出', (tester) async {
@@ -174,9 +176,9 @@ void main() {
     await pumpApp(tester, size: const Size(360, 640), textScale: 1.3);
     await tester.tap(find.text('密码锁'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('普通'));
+    await tester.ensureVisible(find.text('进阶'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('普通'));
+    await tester.tap(find.text('进阶'));
     await tester.pumpAndSettle();
 
     const guesses = [
@@ -195,11 +197,11 @@ void main() {
         await tester.tap(find.text('试开'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        if (find.text('挑战成功！').evaluate().isNotEmpty) return; // 极小概率猜中
+        if (find.text('下滑收起').evaluate().isNotEmpty) return; // 极小概率猜中
         submitted++;
       }
     }
-    // 12 次仍可继续试开（旧版普通难度只有 10 次机会）
+    // 12 次仍可继续试开（旧版这个难度只有 10 次机会）
     expect(find.text('$submitted 次'), findsOneWidget);
     expect(find.text('试开'), findsOneWidget);
     expect(find.textContaining(RegExp(r'\dA\dB')), findsNothing);
@@ -262,7 +264,7 @@ void main() {
     await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
     expect(services.progress.hasUnfinished('circuit', 'size4'), isTrue);
-    expect(find.text('进行中'), findsOneWidget, reason: '首页卡片提示有未完成对局');
+    expect(find.text('未完'), findsOneWidget, reason: '首页卡片提示有未完成对局');
 
     await tester.tap(find.text('回路'));
     await tester.pumpAndSettle();
@@ -278,7 +280,7 @@ void main() {
 
     await tester.tap(find.byTooltip('重新开始'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChunkyButton, '重新开始'));
+    await tester.tap(find.widgetWithText(AppButton, '重新开始'));
     await tester.pumpAndSettle();
     expect(rotationValue(), '0');
 
