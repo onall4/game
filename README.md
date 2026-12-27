@@ -20,6 +20,25 @@
 每局都有一个种子（如 `#1K7Q2XM`，显示在左上角）：同一游戏、同一难度下，种子相同开局就相同，
 可以把种子发给朋友比成绩。点种子可复制或输入种子；输入种子开始的对局不计入纪录。
 
+## 使用方法
+
+| 设备 | 方式 |
+| --- | --- |
+| 安卓手机 | 下载安装 APK：[GitHub Releases](https://github.com/onall4/game/releases/latest) |
+| iPhone / iPad / 电脑等 | 浏览器打开 <https://game-9zp.pages.dev/> |
+
+**安卓安装**（需要 Android 7.0 或更高版本）
+
+1. 在上面的 Releases 页面下载 `.apk` 文件。
+2. 在手机上点开它；如果提示“禁止安装未知来源应用”，按提示允许当前浏览器或文件管理器安装，再继续。
+3. 更新时直接安装新版 APK 覆盖即可，存档会保留；不要先卸载，卸载会清空存档。
+
+**网页版**
+
+- 打开网址就能玩，无需安装。
+- iPhone / iPad 可在 Safari 中点“分享 → 添加到主屏幕”，之后像应用一样全屏打开。
+- 存档保存在当前浏览器里，清除网站数据会丢失；不同设备、网页版与安卓版之间的存档不互通。
+
 ## 运行
 
 ```bash
@@ -37,6 +56,15 @@ python -m http.server 8600 --bind 127.0.0.1 --directory build/web
 
 > 如果本机设置了 `HTTP_PROXY`，`flutter test` 可能因为本地回环请求被代理而失败，
 > 运行前设置 `NO_PROXY=127.0.0.1,localhost` 即可。
+
+## 打包 APK
+
+```bash
+flutter build apk --release --target-platform android-arm,android-arm64
+```
+
+生成 `build/app/outputs/flutter-apk/app-release.apk`。目前用本机的调试密钥（`~/.android/debug.keystore`）签名，
+换电脑打包要带上同一个密钥，否则新包无法覆盖安装旧版。
 
 ## 更新到 Android 手机（保留存档）
 
